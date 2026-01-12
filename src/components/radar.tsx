@@ -5,25 +5,12 @@ interface RadarProps {
   zoomLevel: number;
   onZoom: () => void;
   isLoading: boolean;
+  dragonBalls: any; // Simplified for now
+  playerLocation: any; // Simplified for now
 }
 
-const MAX_RADAR_RADIUS_PERCENT = 45;
-
-export function Radar({ zoomLevel, onZoom, isLoading }: RadarProps) {
+export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls, playerLocation }: RadarProps) {
   
-  const getBallPosition = (index: number) => {
-    // This is a simplified visual representation, not geographically accurate.
-    // It places balls in a circle for visual feedback.
-    const angle = (index / 7) * 2 * Math.PI;
-    const zoomFactor = 1 / (zoomLevel + 1);
-    const radius = MAX_RADAR_RADIUS_PERCENT * (1 - zoomFactor) + 10;
-    
-    const x = 50 + radius * Math.cos(angle);
-    const y = 50 + radius * Math.sin(angle);
-    
-    return { top: `${y}%`, left: `${x}%` };
-  };
-
   const radarStyle = {
     '--zoom-scale': 1 + zoomLevel * 0.15,
   } as React.CSSProperties;
