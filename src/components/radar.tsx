@@ -35,7 +35,7 @@ export function Radar({ zoomLevel, onZoom, onSearch, isLoading, dragonBalls }: R
   } as React.CSSProperties;
 
   return (
-    <div className="relative flex flex-col items-center justify-center gap-4">
+    <div className="flex flex-col items-center gap-4">
       <div
         className="relative w-64 h-64 sm:w-80 sm:h-80 bg-green-900/10 rounded-full border-4 border-green-500/50 flex items-center justify-center transition-all duration-500 cursor-pointer shadow-2xl shadow-green-500/10"
         onClick={!isLoading ? onZoom : undefined}
