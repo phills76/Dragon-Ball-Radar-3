@@ -147,7 +147,7 @@ export default function CapsuleOS() {
           <div className="absolute top-2 right-2">
             <MainMenu />
           </div>
-          <h1 className="text-4xl font-headline text-primary">Capsule OS</h1>
+          <CardTitle className="text-4xl font-headline text-primary">Capsule OS</CardTitle>
           <CardDescription className="text-accent">Dragon Ball Radar - Bulma Classic</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-8 p-4 sm:p-8">

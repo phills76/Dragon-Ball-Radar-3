@@ -76,7 +76,7 @@ export function Radar({ zoomLevel, onZoom, onSearch, isLoading, dragonBalls }: R
           }}
           disabled={isLoading}
           className={cn(
-            "w-full max-w-xs",
+            "w-full",
             isLoading && "animate-pulse"
           )}
           size="lg"
