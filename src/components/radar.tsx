@@ -45,11 +45,21 @@ export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls }: RadarProps)
           {/* Tactical Grid */}
           <svg className="absolute inset-0 w-full h-full" fill="none">
             <defs>
-              <pattern id="grid" width="8.333%" height="8.333%" patternUnits="userSpaceOnUse">
-                <path d="M 8.333 0 L 0 0 0 8.333" fill="none" stroke="hsl(120 100% 85% / 0.2)" strokeWidth="0.5"/>
-              </pattern>
+              <clipPath id="circle-clip">
+                <circle cx="50%" cy="50%" r="50%" />
+              </clipPath>
             </defs>
-            <rect width="100%" height="100%" fill="url(#grid)" />
+            <g clipPath="url(#circle-clip)">
+              {Array.from({ length: 11 }).map((_, i) => {
+                  const pos = `${((i + 1) / 12) * 100}%`;
+                  return (
+                    <g key={i}>
+                      <line x1={pos} y1="0" x2={pos} y2="100%" stroke="hsl(120 100% 85% / 0.2)" strokeWidth="0.5" />
+                      <line x1="0" y1={pos} x2="100%" y2={pos} stroke="hsl(120 100% 85% / 0.2)" strokeWidth="0.5" />
+                    </g>
+                  );
+                })}
+            </g>
           </svg>
 
           {/* Concentric Circles */}
