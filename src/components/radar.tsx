@@ -71,9 +71,9 @@ export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls, playerLocatio
                 return (
                   <g key={`grid-${i}`}>
                     {/* Vertical Line */}
-                    <line x1={pos} y1="0" x2={pos} y2="100%" stroke="#AAFFAA" strokeOpacity="0.2" strokeWidth="0.5" />
+                    <line x1={pos} y1="0" x2={pos} y2="100%" stroke="#AAFFAA" strokeOpacity="0.2" strokeWidth="1" />
                     {/* Horizontal Line */}
-                    <line x1="0" y1={pos} x2="100%" y2={pos} stroke="#AAFFAA" strokeOpacity="0.2" strokeWidth="0.5" />
+                    <line x1="0" y1={pos} x2="100%" y2={pos} stroke="#AAFFAA" strokeOpacity="0.2" strokeWidth="1" />
                   </g>
                 );
               })}
