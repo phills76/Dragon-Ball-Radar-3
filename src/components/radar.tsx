@@ -2,6 +2,7 @@
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 import type { DragonBallPlacementOutput } from "@/ai/flows/dragon-ball-placement";
+import { Button } from "./ui/button";
 
 interface RadarProps {
   zoomLevel: number;
@@ -34,7 +35,7 @@ export function Radar({ zoomLevel, onZoom, onSearch, isLoading, dragonBalls }: R
   } as React.CSSProperties;
 
   return (
-    <div className="relative flex flex-col items-center justify-center">
+    <div className="relative flex flex-col items-center justify-center gap-4">
       <div
         className="relative w-64 h-64 sm:w-80 sm:h-80 bg-green-900/10 rounded-full border-4 border-green-500/50 flex items-center justify-center transition-all duration-500 cursor-pointer shadow-2xl shadow-green-500/10"
         onClick={!isLoading ? onZoom : undefined}
@@ -67,29 +68,28 @@ export function Radar({ zoomLevel, onZoom, onSearch, isLoading, dragonBalls }: R
             <div className="absolute top-0 left-0 w-2.5 h-2.5 bg-primary rounded-full border border-orange-300" />
           </div>
         ))}
-        
-        <button
+      </div>
+       <Button
           onClick={(e) => {
             e.stopPropagation();
             onSearch();
           }}
           disabled={isLoading}
           className={cn(
-            "z-10 w-24 h-24 rounded-full bg-primary text-primary-foreground flex flex-col items-center justify-center transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-primary/50 active:scale-95 disabled:bg-gray-500 disabled:scale-100 disabled:cursor-not-allowed",
-            "ring-4 ring-orange-300/70",
+            "w-full max-w-xs",
             isLoading && "animate-pulse"
           )}
+          size="lg"
         >
           {isLoading ? (
-            <Loader2 className="w-10 h-10 animate-spin" />
+            <Loader2 className="w-6 h-6 animate-spin" />
           ) : (
             <>
-              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5c-2.1 2.1-2.1 5.6 0 7.7 2.1 2.1 5.6 2.1 7.7 0l1.4-1.4c.5-.5.5-1.2 0-1.7l-5.3-5.3c-.5-.5-1.2-.5-1.7 0l-2.1 2.1z"/><path d="m19.5 2.5 2 2"/><path d="m16.5 5.5 2 2"/><path d="m13.5 8.5 2 2"/><path d="m22 2-7.5 7.5"/><path d="M10.8 12.2 2 22"/></svg>
-              <span className="text-xs font-bold font-headline">SCAN</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5c-2.1 2.1-2.1 5.6 0 7.7 2.1 2.1 5.6 2.1 7.7 0l1.4-1.4c.5-.5.5-1.2 0-1.7l-5.3-5.3c-.5-.5-1.2-.5-1.7 0l-2.1 2.1z"/><path d="m19.5 2.5 2 2"/><path d="m16.5 5.5 2 2"/><path d="m13.5 8.5 2 2"/><path d="m22 2-7.5 7.5"/><path d="M10.8 12.2 2 22"/></svg>
+              <span>SCAN</span>
             </>
           )}
-        </button>
-      </div>
+        </Button>
     </div>
   );
 }

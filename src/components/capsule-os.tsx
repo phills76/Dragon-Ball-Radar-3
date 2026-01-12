@@ -153,8 +153,8 @@ export default function CapsuleOS() {
         <CardContent className="flex flex-col items-center gap-8 p-4 sm:p-8">
           <Inventory collectedBalls={collectedBalls} />
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full items-center">
-            <div className="flex flex-col items-center gap-4 order-2 md:order-1">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full items-start">
+            <div className="flex flex-col items-center gap-4 order-2 md:order-1 pt-4">
               <h3 className="font-headline text-lg text-accent">Satellite Range</h3>
               <Select value={satelliteRange} onValueChange={setSatelliteRange} disabled={isPending}>
                 <SelectTrigger className="w-[180px] bg-secondary">
@@ -180,7 +180,7 @@ export default function CapsuleOS() {
                 />
             </div>
             
-            <div className="flex justify-center order-3">
+            <div className="flex justify-center order-3 pt-4">
                 <Stats race={stats.race} collectRadius={stats.collectRadius} />
             </div>
           </div>
