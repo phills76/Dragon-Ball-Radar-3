@@ -46,7 +46,7 @@ export default function CapsuleOS() {
         });
       },
       (error) => {
-        console.error("Geolocation error:", error);
+        console.error(`Geolocation error: ${error.message} (code: ${error.code})`);
         if (playerLocation === null) {
           toast({
             variant: 'destructive',
