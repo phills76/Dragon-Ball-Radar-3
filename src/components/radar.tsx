@@ -49,9 +49,10 @@ export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls }: RadarProps)
           }}
         />
       ))}
-      <div className="absolute w-full h-full bg-gradient-to-t from-transparent to-green-900/50 rounded-full" />
       <div className="absolute top-1/2 left-[5%] w-[90%] h-px bg-green-500/30 transform-gpu" style={{transform: `scale(var(--zoom-scale))`}} />
       <div className="absolute top-[5%] left-1/2 w-px h-[90%] bg-green-500/30 transform-gpu" style={{transform: `scale(var(--zoom-scale))`}} />
+      
+      <div className="absolute w-full h-full bg-gradient-to-t from-transparent to-green-900/50 rounded-full" />
       
       <div className="absolute top-0 left-0 w-full h-full animate-[spin_4s_linear_infinite]">
         <div className="absolute top-0 left-1/2 w-1/2 h-1/2 bg-gradient-to-bl from-green-400/50 to-transparent" style={{ transformOrigin: 'bottom left' }} />
