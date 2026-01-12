@@ -5,6 +5,8 @@ import { findDragonBalls } from '@/app/actions';
 import type { DragonBallPlacementOutput } from '@/ai/flows/dragon-ball-placement';
 import { useToast } from '@/hooks/use-toast';
 import { getDistance } from '@/lib/geolocation';
+import { cn } from '@/lib/utils';
+import { Loader2 } from 'lucide-react';
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -169,15 +171,32 @@ export default function CapsuleOS() {
               </Select>
             </div>
 
-            <div className="order-1 md:order-2">
+            <div className="order-1 md:order-2 flex flex-col items-center gap-4">
                 <Radar 
                   zoomLevel={zoomLevel} 
                   onZoom={handleZoom} 
-                  onSearch={handleSearch}
                   isLoading={isPending}
                   dragonBalls={dragonBalls}
                   playerLocation={playerLocation}
                 />
+                <Button
+                    onClick={handleSearch}
+                    disabled={isPending}
+                    className={cn(
+                        "w-full",
+                        isPending && "animate-pulse"
+                    )}
+                    size="lg"
+                    >
+                    {isPending ? (
+                        <Loader2 className="w-6 h-6 animate-spin" />
+                    ) : (
+                        <>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5c-2.1 2.1-2.1 5.6 0 7.7 2.1 2.1 5.6 2.1 7.7 0l1.4-1.4c.5-.5.5-1.2 0-1.7l-5.3-5.3c-.5-.5-1.2-.5-1.7 0l-2.1 2.1z"/><path d="m19.5 2.5 2 2"/><path d="m16.5 5.5 2 2"/><path d="m13.5 8.5 2 2"/><path d="m22 2-7.5 7.5"/><path d="M10.8 12.2 2 22"/></svg>
+                        <span>SCAN</span>
+                        </>
+                    )}
+                </Button>
             </div>
             
             <div className="flex justify-center order-3 pt-4">
