@@ -51,8 +51,9 @@ export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls, playerLocatio
     >
       <div 
         className="relative w-full h-full rounded-full overflow-hidden" 
-        style={{ background: 'radial-gradient(circle, rgba(0, 30, 15, 0.9) 0%, #000000 70%)' }}
+        style={{ background: 'radial-gradient(circle, rgba(0, 30, 15, 0.9) 0%, #185826 70%)' }}
       >
+
         <div 
           className="absolute inset-0 transition-transform duration-500 ease-out"
           style={radarStyle}
