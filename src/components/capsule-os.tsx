@@ -144,12 +144,8 @@ export default function CapsuleOS() {
 
   return (
     <>
-      <Card className="w-full max-w-4xl bg-background/70 backdrop-blur-sm border-accent/20 text-foreground overflow-hidden shadow-2xl shadow-primary/10">
-        <CardHeader className="relative text-center border-b border-accent/20 pb-4">
-          <CardTitle className="text-4xl font-headline text-primary">Capsule OS</CardTitle>
-          <CardDescription className="text-accent">Dragon Ball Radar - Bulma Classic</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col items-center gap-8 p-4 sm:p-8">
+      <Card className="w-full max-w-4xl bg-background/70 backdrop-blur-sm border-accent/20 text-foreground overflow-hidden shadow-2xl shadow-primary/10 mt-20">
+        <CardContent className="flex flex-col items-center gap-8 p-4 sm:p-8 pt-8">
           <Inventory collectedBalls={collectedBalls} />
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full items-start">
