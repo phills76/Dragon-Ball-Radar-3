@@ -1,23 +1,20 @@
 'use client';
-import type { DragonBallPlacementOutput } from "@/ai/flows/dragon-ball-placement";
 import { cn } from "@/lib/utils";
 
 interface RadarProps {
   zoomLevel: number;
   onZoom: () => void;
   isLoading: boolean;
-  dragonBalls: DragonBallPlacementOutput | null;
-  playerLocation: { lat: number, lng: number } | null;
 }
 
 const MAX_RADAR_RADIUS_PERCENT = 45;
 
-export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls }: RadarProps) {
+export function Radar({ zoomLevel, onZoom, isLoading }: RadarProps) {
   
   const getBallPosition = (index: number) => {
     // This is a simplified visual representation, not geographically accurate.
     // It places balls in a circle for visual feedback.
-    const angle = (index / (dragonBalls?.length || 7)) * 2 * Math.PI;
+    const angle = (index / 7) * 2 * Math.PI;
     const zoomFactor = 1 / (zoomLevel + 1);
     const radius = MAX_RADAR_RADIUS_PERCENT * (1 - zoomFactor) + 10;
     
@@ -37,7 +34,7 @@ export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls }: RadarProps)
       onClick={!isLoading ? onZoom : undefined}
       aria-label="Radar, click to zoom"
     >
-      <div className="relative w-full h-full rounded-full bg-black overflow-hidden" style={{ background: 'radial-gradient(circle, #001e0f 0%, black 70%)' }}>
+      <div className="relative w-full h-full rounded-full bg-black overflow-hidden" style={{ background: 'radial-gradient(circle, rgba(0,30,15,0.9) 0%, black 70%)' }}>
         <div 
           className="absolute inset-0 transition-transform duration-500 ease-out"
           style={radarStyle}
@@ -54,8 +51,8 @@ export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls }: RadarProps)
                   const pos = `${((i + 1) / 12) * 100}%`;
                   return (
                     <g key={i}>
-                      <line x1={pos} y1="0" x2={pos} y2="100%" stroke="hsl(120 100% 85% / 0.2)" strokeWidth="0.5" />
-                      <line x1="0" y1={pos} x2="100%" y2={pos} stroke="hsl(120 100% 85% / 0.2)" strokeWidth="0.5" />
+                      <line x1={pos} y1="0" x2={pos} y2="100%" stroke="#AAFFAA" strokeOpacity="0.2" strokeWidth="0.5" />
+                      <line x1="0" y1={pos} x2="100%" y2={pos} stroke="#AAFFAA" strokeOpacity="0.2" strokeWidth="0.5" />
                     </g>
                   );
                 })}
@@ -85,15 +82,7 @@ export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls }: RadarProps)
             <div className="w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_hsl(var(--primary))] animate-[ping_1.5s_ease-out_infinite]" />
             <div className="absolute top-0 left-0 w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_hsl(var(--primary))]" />
         </div>
-
-        {/* Dragon Balls */}
-        {dragonBalls && dragonBalls.map((ball, index) => (
-          <div key={index} className="absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-500 ease-out" style={getBallPosition(index)}>
-            <div className="w-2.5 h-2.5 bg-amber-500 rounded-full animate-ping" />
-            <div className="absolute top-0 left-0 w-2.5 h-2.5 bg-amber-500 rounded-full border border-amber-300 shadow-[0_0_10px_theme(colors.amber.400)]" />
-          </div>
-        ))}
-
+        
         {/* Inner shadow/glass effect */}
         <div className="absolute inset-0 rounded-full shadow-[inset_0_0_20px_10px_rgba(0,0,0,0.5)]" />
         <div className="absolute inset-0 rounded-full border-2 border-black/50"/>
