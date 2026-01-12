@@ -4,12 +4,13 @@ import { getDistance } from "@/lib/geolocation";
 
 interface RadarProps {
   zoomLevel: number;
+  onZoom: () => void;
   isLoading: boolean;
   dragonBalls: any; 
   playerLocation: any;
 }
 
-export function Radar({ zoomLevel, isLoading, dragonBalls, playerLocation }: RadarProps) {
+export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls, playerLocation }: RadarProps) {
   
   const radarStyle = {
     '--zoom-scale': 1 + zoomLevel * 0.15,
@@ -21,15 +22,21 @@ export function Radar({ zoomLevel, isLoading, dragonBalls, playerLocation }: Rad
     }
 
     const distance = getDistance(playerLocation.lat, playerLocation.lng, ball.latitude, ball.longitude);
+    // Bearing is not used in this simplified version, but could be for directional indicators
     const bearing = Math.atan2(ball.longitude - playerLocation.lng, ball.latitude - playerLocation.lat);
 
-    const maxDistanceOnRadar = 150; 
-    const radarDistance = Math.min(distance / 100, maxDistanceOnRadar); 
+    // This is a simplified mapping. A real radar would need a more complex projection.
+    // We'll just show them getting closer to the center.
+    const maxDistanceOnRadar = 150; // Max pixels from center
+    // Let's say 10km is the max range shown on the radar screen.
+    const effectiveDistance = Math.min(distance, 10000); 
+    const radarDistance = (effectiveDistance / 10000) * maxDistanceOnRadar;
 
     const x = radarDistance * Math.sin(bearing);
     const y = -radarDistance * Math.cos(bearing);
 
     return {
+      // The balls move from the edge to the center as the player gets closer
       transform: `translate(${x}px, ${y}px)`,
       display: 'block',
     };
@@ -40,6 +47,7 @@ export function Radar({ zoomLevel, isLoading, dragonBalls, playerLocation }: Rad
     <div
       className="relative w-64 h-64 sm:w-80 sm:h-80 bg-zinc-900 rounded-full border-4 border-zinc-700/50 flex items-center justify-center transition-all duration-500 shadow-2xl shadow-zinc-950/50 p-2"
       aria-label="Radar"
+      onClick={onZoom}
     >
       <div 
         className="relative w-full h-full rounded-full overflow-hidden" 
@@ -86,15 +94,15 @@ export function Radar({ zoomLevel, isLoading, dragonBalls, playerLocation }: Rad
         </div>
         
         {/* Scan Line */}
-        <div className="absolute top-0 left-0 w-full h-full animate-[spin_4s_linear_infinite]">
+        <div className={cn("absolute top-0 left-0 w-full h-full", isLoading ? "animate-[spin_1s_linear_infinite]" : "animate-[spin_4s_linear_infinite]")}>
           <div className="absolute top-0 left-1/2 w-1/2 h-1/2 bg-gradient-to-bl from-green-400/50 via-green-400/20 to-transparent" style={{ transformOrigin: 'bottom left' }} />
         </div>
         
-        {/* Dragon Balls */}
-        {dragonBalls && dragonBalls.map((ball: any, index: number) => (
+        {/* Dragon Balls Indicators */}
+        {dragonBalls && playerLocation && dragonBalls.map((ball: any, index: number) => (
           <div
             key={`ball-indicator-${index}`}
-            className="absolute top-1/2 left-1/2 w-3 h-3 rounded-full bg-primary shadow-[0_0_6px_2px_hsl(var(--primary))] transition-transform duration-1000"
+            className="absolute top-1/2 left-1/2 w-3 h-3 rounded-full bg-primary shadow-[0_0_6px_2px_hsl(var(--primary))] transition-transform duration-1000 ease-linear"
             style={getBallPosition(ball)}
           />
         ))}
