@@ -14,6 +14,7 @@ import { Stats } from './stats';
 import { Radar } from './radar';
 import { TacticalMap } from './tactical-map';
 import { ShenronSanctuary } from './shenron-sanctuary';
+import { MainMenu } from './main-menu';
 
 type PlayerStats = {
   race: string;
@@ -142,7 +143,10 @@ export default function CapsuleOS() {
   return (
     <>
       <Card className="w-full max-w-4xl bg-background/70 backdrop-blur-sm border-accent/20 text-foreground overflow-hidden shadow-2xl shadow-primary/10">
-        <CardHeader className="text-center border-b border-accent/20 pb-4">
+        <CardHeader className="relative text-center border-b border-accent/20 pb-4">
+          <div className="absolute top-2 right-2">
+            <MainMenu />
+          </div>
           <h1 className="text-4xl font-headline text-primary">Capsule OS</h1>
           <CardDescription className="text-accent">Dragon Ball Radar - Bulma Classic</CardDescription>
         </CardHeader>
