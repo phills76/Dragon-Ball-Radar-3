@@ -146,9 +146,6 @@ export default function CapsuleOS() {
     <>
       <Card className="w-full max-w-4xl bg-background/70 backdrop-blur-sm border-accent/20 text-foreground overflow-hidden shadow-2xl shadow-primary/10">
         <CardHeader className="relative text-center border-b border-accent/20 pb-4">
-          <div className="absolute top-2 right-2">
-            <MainMenu />
-          </div>
           <CardTitle className="text-4xl font-headline text-primary">Capsule OS</CardTitle>
           <CardDescription className="text-accent">Dragon Ball Radar - Bulma Classic</CardDescription>
         </CardHeader>
