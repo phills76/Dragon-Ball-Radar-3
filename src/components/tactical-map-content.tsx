@@ -26,7 +26,7 @@ const MapController = ({ center }: { center: [number, number] }) => {
             isInitialized.current = true;
         }
     }, [center, map]);
-
+    
     return null;
 }
 
@@ -95,10 +95,10 @@ export default function TacticalMapContent({ playerLocation, dragonBalls, collec
                 ))}
             </MapContainer>
             <div className="absolute top-2 right-2 z-[1000] flex flex-col gap-2">
-                <Button onClick={onZoom} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80">
+                <Button onClick={onZoom} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80 rounded-full">
                     <ZoomOut className="w-5 h-5" />
                 </Button>
-                <Button onClick={toggleTheme} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80">
+                <Button onClick={toggleTheme} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80 rounded-full">
                     {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
                 </Button>
             </div>
