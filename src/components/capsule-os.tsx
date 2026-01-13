@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useTransition } from 'react';
+import dynamic from 'next/dynamic';
 import { findDragonBalls } from '@/app/actions';
 import type { DragonBallPlacementOutput } from '@/ai/flows/dragon-ball-placement';
 import { useToast } from '@/hooks/use-toast';
@@ -8,27 +9,14 @@ import { getDistance } from '@/lib/geolocation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Inventory } from './inventory';
-import { Radar } from './radar';
 import { ShenronSanctuary } from './shenron-sanctuary';
 import { ControlPanel } from './control-panel';
-import dynamic from 'next/dynamic';
-
-const TacticalMap = dynamic(() => import('./tactical-map').then(mod => mod.TacticalMap), {
-  ssr: false,
-  loading: () => <p>Loading Map...</p>
-});
-
+import { Skeleton } from './ui/skeleton';
+import { Radar } from './radar';
 
 type PlayerStats = {
   race: string;
   collectRadius: number;
-};
-
-const rangeToZoomMap: { [key: string]: number } = {
-  "1000": 0,
-  "100": 0,
-  "10": 0,
-  "1": 0,
 };
 
 export default function CapsuleOS() {
@@ -56,10 +44,11 @@ export default function CapsuleOS() {
       (error) => {
         console.error(`Geolocation error: ${error.message} (code: ${error.code})`);
         if (playerLocation === null) {
-          toast({
-            variant: 'destructive',
-            title: 'Geolocation Error',
-            description: 'Could not get your location. Please enable location services.',
+          // Fallback to a default location for development without GPS
+           setPlayerLocation({ lat: 48.8566, lng: 2.3522 }); // Paris
+           toast({
+            title: 'Geolocation Disabled',
+            description: 'Using a default location. Please enable location services for full functionality.',
           });
         }
       },
@@ -107,8 +96,7 @@ export default function CapsuleOS() {
     startTransition(async () => {
       setDragonBalls(null);
       setCollectedBalls(Array(7).fill(false));
-      const newZoomLevel = rangeToZoomMap[satelliteRange] ?? 0;
-      setZoomLevel(newZoomLevel);
+      setZoomLevel(0); // Reset zoom to 1/5 on new scan
 
       const result = await findDragonBalls({ satelliteRangeKm: parseInt(satelliteRange, 10) });
       if (result.success && result.data) {
@@ -136,7 +124,7 @@ export default function CapsuleOS() {
         });
         return;
     }
-    setZoomLevel((prev) => (prev < 5 ? prev + 1 : 5));
+    setZoomLevel((prev) => (prev < 5 ? prev + 1 : 0)); // Cycle zoom from 0 to 5, then back to 0
   };
 
   const handleSummonShenron = () => {
@@ -167,6 +155,7 @@ export default function CapsuleOS() {
               onZoom={handleZoom} 
               isLoading={isPending}
               dragonBalls={dragonBalls}
+              collectedBalls={collectedBalls}
               playerLocation={playerLocation}
               satelliteRange={parseInt(satelliteRange, 10) * 1000}
             />
@@ -188,16 +177,6 @@ export default function CapsuleOS() {
             collectRadius={stats.collectRadius}
           />
       </div>
-      
-      {zoomLevel === 5 && dragonBalls && (
-         <TacticalMap 
-            dragonBalls={dragonBalls ?? []}
-            playerLocation={playerLocation}
-            collectionRadius={stats.collectRadius}
-            collectedBalls={collectedBalls}
-            onClose={() => setZoomLevel(0)}
-         />
-      )}
 
       <ShenronSanctuary isOpen={isShenronSanctuaryOpen} onClose={resetGame} />
     </>

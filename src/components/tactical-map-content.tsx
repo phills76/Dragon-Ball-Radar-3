@@ -1,0 +1,79 @@
+'use client';
+
+import { useEffect } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet-v4';
+import { DivIcon } from 'leaflet';
+import { User, ZoomOut } from 'lucide-react';
+import { DragonBallIcon } from './dragon-ball-icon';
+import { Button } from './ui/button';
+
+interface TacticalMapContentProps {
+  playerLocation: { lat: number, lng: number } | null;
+  dragonBalls: any[] | null;
+  collectedBalls: boolean[];
+  center: [number, number];
+  onZoom: () => void;
+}
+
+const MapController = ({ center }: { center: [number, number] }) => {
+    const map = useMap();
+    useEffect(() => {
+        map.setView(center, 15);
+    }, [center, map]);
+    return null;
+}
+
+export default function TacticalMapContent({ playerLocation, dragonBalls, collectedBalls, center, onZoom }: TacticalMapContentProps) {
+    const playerIconMarkup = renderToStaticMarkup(
+      <div className="relative flex items-center justify-center w-8 h-8">
+        <div className="relative flex items-center justify-center w-8 h-8 bg-blue-500 rounded-full border-2 border-white shadow-lg">
+            <User className="w-5 h-5 text-white" />
+            <div className="absolute inset-0 rounded-full border-2 border-blue-400 animate-ping"></div>
+        </div>
+      </div>
+    );
+    const playerIcon = new DivIcon({
+        html: playerIconMarkup,
+        className: 'bg-transparent border-none',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+    });
+
+    const createDragonBallIcon = (starCount: number) => {
+        const iconMarkup = renderToStaticMarkup(
+            <DragonBallIcon starCount={starCount} isCollected={true} className="w-10 h-10 drop-shadow-lg" />
+        );
+        return new DivIcon({
+            html: iconMarkup,
+            className: 'bg-transparent border-none',
+            iconSize: [40, 40],
+            iconAnchor: [20, 20],
+        });
+    };
+    
+    return (
+        <div className="relative w-full h-full">
+            <MapContainer center={center} zoom={13} scrollWheelZoom={true} className="w-full h-full" zoomControl={false} attributionControl={false}>
+                <MapController center={center} />
+                <TileLayer
+                    url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+                />
+                {playerLocation && <Marker position={[playerLocation.lat, playerLocation.lng]} icon={playerIcon} />}
+                {dragonBalls && dragonBalls.map((ball: any, index: number) => (
+                    !collectedBalls[index] && (
+                    <Marker
+                        key={index}
+                        position={[ball.latitude, ball.longitude]}
+                        icon={createDragonBallIcon(index + 1)}
+                    />
+                    )
+                ))}
+            </MapContainer>
+            <Button onClick={onZoom} variant="ghost" size="icon" className="absolute top-2 right-2 z-[1000] bg-background/50 hover:bg-background/80">
+                <ZoomOut className="w-5 h-5" />
+            </Button>
+        </div>
+    )
+}
