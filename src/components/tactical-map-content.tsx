@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet-v4';
 import { DivIcon } from 'leaflet';
-import { User, ZoomOut } from 'lucide-react';
+import { User, ZoomOut, Sun, Moon } from 'lucide-react';
 import { DragonBallIcon } from './dragon-ball-icon';
 import { Button } from './ui/button';
 
@@ -31,6 +31,8 @@ const MapController = ({ center }: { center: [number, number] }) => {
 }
 
 export default function TacticalMapContent({ playerLocation, dragonBalls, collectedBalls, center, onZoom }: TacticalMapContentProps) {
+    const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+
     const playerIconMarkup = renderToStaticMarkup(
       <div className="relative flex items-center justify-center w-8 h-8">
         <div className="relative flex items-center justify-center w-8 h-8 bg-blue-500 rounded-full border-2 border-white shadow-lg">
@@ -58,13 +60,28 @@ export default function TacticalMapContent({ playerLocation, dragonBalls, collec
         });
     };
     
+    const tileLayers = {
+        dark: {
+            url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        },
+        light: {
+            url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }
+    }
+
+    const toggleTheme = () => {
+        setTheme(current => current === 'dark' ? 'light' : 'dark');
+    }
+
     return (
         <div className="relative w-full h-full">
             <MapContainer center={center} zoom={15} scrollWheelZoom={true} className="w-full h-full" zoomControl={false} attributionControl={false}>
                 <MapController center={center} />
                 <TileLayer
-                    url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+                    url={tileLayers[theme].url}
+                    attribution={tileLayers[theme].attribution}
                 />
                 {playerLocation && <Marker position={[playerLocation.lat, playerLocation.lng]} icon={playerIcon} />}
                 {dragonBalls && dragonBalls.map((ball: any, index: number) => (
@@ -77,9 +94,14 @@ export default function TacticalMapContent({ playerLocation, dragonBalls, collec
                     )
                 ))}
             </MapContainer>
-            <Button onClick={onZoom} variant="ghost" size="icon" className="absolute top-2 right-2 z-[1000] bg-background/50 hover:bg-background/80">
-                <ZoomOut className="w-5 h-5" />
-            </Button>
+            <div className="absolute top-2 right-2 z-[1000] flex flex-col gap-2">
+                <Button onClick={onZoom} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80">
+                    <ZoomOut className="w-5 h-5" />
+                </Button>
+                <Button onClick={toggleTheme} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80">
+                    {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+                </Button>
+            </div>
         </div>
     )
 }
