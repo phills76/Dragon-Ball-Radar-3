@@ -1,10 +1,7 @@
 'use client';
 import { cn } from "@/lib/utils";
 import { getDistance } from "@/lib/geolocation";
-import { User, ZoomOut, Sun, Moon } from "lucide-react";
 import { DragonBallIcon } from './dragon-ball-icon';
-import { useEffect, useState, useRef } from 'react';
-import 'leaflet/dist/leaflet.css';
 import TacticalMap from "./tactical-map";
 
 
