@@ -122,7 +122,7 @@ export default function CapsuleOS() {
         });
         return;
     }
-    setZoomLevel((prev) => (prev < 5 ? prev + 1 : 0)); // Cycle zoom from 0 to 5, then back to 0
+    setZoomLevel((prev) => (prev < 5 ? prev + 1 : 0));
   };
 
   const resetZoom = () => {
