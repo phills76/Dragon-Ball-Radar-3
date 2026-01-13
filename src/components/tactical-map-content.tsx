@@ -21,7 +21,6 @@ const MapController = ({ center }: { center: [number, number] }) => {
     const isInitialized = useRef(false);
 
     useEffect(() => {
-        // Only set the view when the map is first initialized
         if (!isInitialized.current && map) {
             map.setView(center, 15);
             isInitialized.current = true;
