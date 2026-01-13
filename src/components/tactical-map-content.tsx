@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet-v4';
 import { DivIcon } from 'leaflet';
-import { User, ZoomOut, Sun, Moon } from 'lucide-react';
+import { User, Undo2, Sun, Moon } from 'lucide-react';
 import { DragonBallIcon } from './dragon-ball-icon';
 import { Button } from './ui/button';
 
@@ -94,9 +94,9 @@ export default function TacticalMapContent({ playerLocation, dragonBalls, collec
                     )
                 ))}
             </MapContainer>
-            <div className="absolute top-8 right-8 z-[1000] flex flex-col gap-2">
+            <div className="absolute top-12 right-12 z-[1000] flex flex-col gap-2">
                 <Button onClick={onResetZoom} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80 rounded-full">
-                    <ZoomOut className="w-5 h-5" />
+                    <Undo2 className="w-5 h-5" />
                 </Button>
                 <Button onClick={toggleTheme} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80 rounded-full">
                     {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
