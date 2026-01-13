@@ -31,7 +31,7 @@ const MapController = ({ center }: { center: [number, number] }) => {
 }
 
 export default function TacticalMapContent({ playerLocation, dragonBalls, collectedBalls, center, onResetZoom }: TacticalMapContentProps) {
-    const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+    const [theme, setTheme] = useState<'dark' | 'light'>('light');
 
     const playerIconMarkup = renderToStaticMarkup(
       <div className="relative flex items-center justify-center w-8 h-8">
@@ -94,7 +94,7 @@ export default function TacticalMapContent({ playerLocation, dragonBalls, collec
                     )
                 ))}
             </MapContainer>
-            <div className="absolute top-12 right-12 z-[1000] flex flex-col gap-2">
+            <div className="absolute top-4 right-4 z-[1000] flex flex-col gap-2">
                 <Button onClick={onResetZoom} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80 rounded-full">
                     <Undo2 className="w-5 h-5" />
                 </Button>
