@@ -1,7 +1,6 @@
 'use client';
+
 import { cn } from "@/lib/utils";
-import { getDistance } from "@/lib/geolocation";
-import { DragonBallIcon } from './dragon-ball-icon';
 import TacticalMap from "./tactical-map";
 
 
@@ -63,7 +62,12 @@ export function Radar({ zoomLevel, onZoom, onResetZoom, isLoading, dragonBalls, 
     }
 
     const distance = getDistance(playerLocation.lat, playerLocation.lng, ball.latitude, ball.longitude);
-    const bearing = Math.atan2(ball.longitude - playerLocation.lng, ball.latitude - playerLocation.lat);
+    
+    // Quick fix for bearing calculation that was causing issues
+    const dy = ball.latitude - playerLocation.lat;
+    const dx = Math.cos(playerLocation.lat * Math.PI / 180) * (ball.longitude - playerLocation.lng);
+    const bearing = Math.atan2(dx, dy);
+
 
     const maxDistanceOnRadar = 150; // Max pixels from center
     
@@ -81,6 +85,22 @@ export function Radar({ zoomLevel, onZoom, onResetZoom, isLoading, dragonBalls, 
       display: 'block',
     };
   };
+
+  // Helper function to calculate distance using Haversine formula
+  function getDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
+    const R = 6371e3; // metres
+    const φ1 = lat1 * Math.PI / 180;
+    const φ2 = lat2 * Math.PI / 180;
+    const Δφ = (lat2 - lat1) * Math.PI / 180;
+    const Δλ = (lon2 - lon1) * Math.PI / 180;
+
+    const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+              Math.cos(φ1) * Math.cos(φ2) *
+              Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    return R * c;
+  }
   
   return (
     <div
