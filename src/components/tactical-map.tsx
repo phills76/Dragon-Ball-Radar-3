@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
-import L from 'leaflet';
+import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet/map';
+import { DivIcon } from 'leaflet';
 import type { DragonBallPlacementOutput } from '@/ai/flows/dragon-ball-placement';
 import { Button } from './ui/button';
 import { Sun, Moon, X, User } from 'lucide-react';
@@ -40,7 +40,7 @@ const PlayerMarker = ({ position }: { position: L.LatLngExpression }) => {
         </div>
       </div>
     );
-    const customIcon = L.divIcon({
+    const customIcon = new DivIcon({
         html: iconMarkup,
         className: 'bg-transparent border-none',
         iconSize: [32, 32],
@@ -55,7 +55,7 @@ const DragonBallMarker = ({ starCount, position }: { starCount: number; position
     const iconMarkup = renderToStaticMarkup(
         <DragonBallIcon starCount={starCount} isCollected={true} className="w-10 h-10 drop-shadow-lg" />
     );
-    const customIcon = L.divIcon({
+    const customIcon = new DivIcon({
         html: iconMarkup,
         className: 'bg-transparent border-none',
         iconSize: [40, 40],
@@ -86,7 +86,7 @@ export function TacticalMap({ dragonBalls, playerLocation, collectedBalls, onClo
   
   const center = playerLocation 
     ? [playerLocation.lat, playerLocation.lng] as L.LatLngExpression
-    : [dragonBalls[0].latitude, dragonBalls[0].longitude] as L.LatLngExpression;
+    : (dragonBalls && dragonBalls.length > 0 ? [dragonBalls[0].latitude, dragonBalls[0].longitude] : [0,0]) as L.LatLngExpression;
     
 
   return (
@@ -99,7 +99,7 @@ export function TacticalMap({ dragonBalls, playerLocation, collectedBalls, onClo
             
             {playerLocation && <PlayerMarker position={[playerLocation.lat, playerLocation.lng]} />}
             
-            {dragonBalls.map((ball, index) => (
+            {dragonBalls && dragonBalls.map((ball, index) => (
                 !collectedBalls[index] && (
                 <DragonBallMarker
                     key={index}
