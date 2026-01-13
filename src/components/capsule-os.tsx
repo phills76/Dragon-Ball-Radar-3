@@ -8,6 +8,9 @@ import { Inventory } from './inventory';
 import { ShenronSanctuary } from './shenron-sanctuary';
 import { ControlPanel } from './control-panel';
 import { Radar } from './radar';
+import { findDragonBalls } from '@/app/actions';
+import { DragonBallPlacementOutput } from '@/ai/flows/dragon-ball-placement';
+
 
 type PlayerStats = {
   race: string;
@@ -18,17 +21,34 @@ export default function CapsuleOS() {
   const [stats] = useState<PlayerStats>({ race: 'Terrien', collectRadius: 50 });
   const [satelliteRange, setSatelliteRange] = useState<string>('10');
   const [isShenronSanctuaryOpen, setIsShenronSanctuaryOpen] = useState(false);
-  
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
-  const allBallsCollected = false; // Désactivé
-  const collectedBalls = Array(7).fill(false); // Valeur par défaut
-  
+  // State pour stocker les emplacements des Dragon Balls
+  const [dragonBalls, setDragonBalls] = useState<DragonBallPlacementOutput | null>(null);
+
+  // Pour l'instant, on suppose qu'aucune n'est collectée
+  const collectedBalls = Array(7).fill(false);
+  const allBallsCollected = collectedBalls.every(Boolean);
+
   const handleSearch = () => {
-    toast({
-      title: "Fonctionnalité désactivée",
-      description: "Le scan est en cours de reconstruction.",
+    startTransition(async () => {
+      try {
+        const range = parseInt(satelliteRange, 10);
+        const locations = await findDragonBalls(range);
+        setDragonBalls(locations);
+        toast({
+          title: "Scan réussi !",
+          description: `${locations.length} Dragon Balls ont été dispersées.`,
+        });
+      } catch (error) {
+        console.error(error);
+        toast({
+          variant: "destructive",
+          title: "Erreur IA",
+          description: "Impossible de placer les Dragon Balls. L'IA est peut-être indisponible.",
+        });
+      }
     });
   };
 
@@ -55,15 +75,8 @@ export default function CapsuleOS() {
           <Inventory collectedBalls={collectedBalls} />
           
           <div className="flex flex-col items-center gap-4 w-full">
-            <Radar 
-              zoomLevel={0} 
-              onZoom={handleZoom} 
-              onResetZoom={() => {}}
+             <Radar 
               isLoading={isPending}
-              dragonBalls={null}
-              collectedBalls={collectedBalls}
-              playerLocation={null}
-              satelliteRange={parseInt(satelliteRange, 10) * 1000}
             />
           </div>
           

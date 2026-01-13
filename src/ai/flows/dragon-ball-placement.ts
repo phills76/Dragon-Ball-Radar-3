@@ -40,51 +40,16 @@ const dragonBallPlacementPrompt = ai.definePrompt({
   output: {schema: DragonBallPlacementOutputSchema},
   prompt: `You are a game master placing 7 Dragon Balls in a real-world environment.
 
-  Given a satellite range of {{satelliteRangeKm}} kilometers, identify 7 plausible,
-  real-world public locations within that range. Return each location as a JSON array
-  containing the latitude, longitude, and a descriptive location description.
-  The location description should be concise and human-readable, providing enough information
-  for a player to understand the general area where the Dragon Ball is located.
-  Do not include any personally identifiable information in the location description. Return ONLY valid JSON. The array should contain 7 objects.
+  Given a satellite range of {{satelliteRangeKm}} kilometers, identify 7 plausible, real-world public locations.
   
-  Example Output:
-  [
-    {
-      "latitude": 34.0522,
-      "longitude": -118.2437,
-      "locationDescription": "Griffith Observatory, Los Angeles"
-    },
-   {
-      "latitude": 37.7749,
-      "longitude": -122.4194,
-      "locationDescription": "Golden Gate Park, San Francisco"
-    },
-   {
-      "latitude": 40.7128,
-      "longitude": -74.0060,
-      "locationDescription": "Times Square, New York City"
-    },
-   {
-      "latitude": 51.5074,
-      "longitude": 0.1278,
-      "locationDescription": "Hyde Park, London"
-    },
-   {
-      "latitude": 48.8566,
-      "longitude": 2.3522,
-      "locationDescription": "Eiffel Tower, Paris"
-    },
-   {
-      "latitude": 35.6895,
-      "longitude": 139.6917,
-      "locationDescription": "Shibuya Crossing, Tokyo"
-    },
-   {
-      "latitude": -33.8688,
-      "longitude": 151.2093,
-      "locationDescription": "Sydney Opera House, Sydney"
-    }
-  ]
+  **CRITICAL CONSTRAINTS:**
+  1.  All locations MUST be public and easily accessible (e.g., parks, monuments, public squares).
+  2.  Locations MUST NOT be in any body of water (rivers, lakes, oceans, etc.).
+  3.  Locations MUST NOT be in dangerous places (e.g., highways, private property).
+
+  Return each location as a JSON array containing the latitude, longitude, and a descriptive location name.
+  The location description should be concise and human-readable.
+  Return ONLY valid JSON. The array must contain exactly 7 objects.
   `,
 });
 
@@ -96,7 +61,9 @@ const dragonBallPlacementFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await dragonBallPlacementPrompt(input);
-    return output!;
+    if (!output || output.length !== 7) {
+      throw new Error('AI failed to generate exactly 7 valid locations.');
+    }
+    return output;
   }
 );
-
