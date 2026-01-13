@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet/map';
+import { useEffect, useState } from 'react';
+import { MapContainer, useMap } from '@react-leaflet/core';
+import { TileLayer, Marker } from 'react-leaflet/map';
 import { DivIcon } from 'leaflet';
 import type { DragonBallPlacementOutput } from '@/ai/flows/dragon-ball-placement';
 import { Button } from './ui/button';
