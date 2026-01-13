@@ -1,10 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback, useTransition } from 'react';
-import { findDragonBalls } from '@/app/actions';
-import type { DragonBallPlacementOutput } from '@/ai/flows/dragon-ball-placement';
+import { useState, useTransition } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { getDistance } from '@/lib/geolocation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Inventory } from './inventory';
@@ -20,125 +17,31 @@ type PlayerStats = {
 export default function CapsuleOS() {
   const [stats] = useState<PlayerStats>({ race: 'Terrien', collectRadius: 50 });
   const [satelliteRange, setSatelliteRange] = useState<string>('10');
-  const [zoomLevel, setZoomLevel] = useState(0);
-  const [dragonBalls, setDragonBalls] = useState<DragonBallPlacementOutput | null>(null);
-  const [collectedBalls, setCollectedBalls] = useState<boolean[]>(Array(7).fill(false));
-  const [playerLocation, setPlayerLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [isShenronSanctuaryOpen, setIsShenronSanctuaryOpen] = useState(false);
   
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
-  const allBallsCollected = collectedBalls.every(Boolean);
-
-  useEffect(() => {
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        setPlayerLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
-      },
-      (error) => {
-        console.error(`Geolocation error: ${error.message} (code: ${error.code})`);
-        if (playerLocation === null) {
-          // Fallback to a default location for development without GPS
-           setPlayerLocation({ lat: 48.8566, lng: 2.3522 }); // Paris
-           toast({
-            title: 'Geolocation Disabled',
-            description: 'Using a default location. Please enable location services for full functionality.',
-          });
-        }
-      },
-      { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-    );
-
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, [toast, playerLocation]);
-
-  useEffect(() => {
-    if (!playerLocation || !dragonBalls) return;
-
-    const checkCollection = () => {
-      const newCollectedStatus = [...collectedBalls];
-      let changed = false;
-      dragonBalls.forEach((ball, index) => {
-        if (!newCollectedStatus[index]) {
-          const distance = getDistance(
-            playerLocation.lat,
-            playerLocation.lng,
-            ball.latitude,
-            ball.longitude
-          );
-
-          if (distance < stats.collectRadius) {
-            newCollectedStatus[index] = true;
-            changed = true;
-            toast({
-              title: `Dragon Ball #${index + 1} Found!`,
-              description: `You've collected the ${index+1}-star ball!`,
-            });
-          }
-        }
-      });
-      if (changed) {
-        setCollectedBalls(newCollectedStatus);
-      }
-    };
-
-    const intervalId = setInterval(checkCollection, 3000);
-    return () => clearInterval(intervalId);
-  }, [playerLocation, dragonBalls, collectedBalls, stats.collectRadius, toast]);
+  const allBallsCollected = false; // Désactivé
+  const collectedBalls = Array(7).fill(false); // Valeur par défaut
   
-  const handleSearch = useCallback(() => {
-    startTransition(async () => {
-      setDragonBalls(null);
-      setCollectedBalls(Array(7).fill(false));
-      setZoomLevel(0); // Reset zoom to 1/5 on new scan
-
-      const result = await findDragonBalls({ satelliteRangeKm: parseInt(satelliteRange, 10) });
-      if (result.success && result.data) {
-        setDragonBalls(result.data);
-        toast({
-          title: "Scan Complete!",
-          description: `7 Dragon Balls have been scattered within ${satelliteRange}km.`,
-        });
-      } else {
-        toast({
-          variant: "destructive",
-          title: "AI Error",
-          description: result.error,
-        });
-      }
+  const handleSearch = () => {
+    toast({
+      title: "Fonctionnalité désactivée",
+      description: "Le scan est en cours de reconstruction.",
     });
-  }, [satelliteRange, toast]);
+  };
 
   const handleZoom = () => {
-    if (!dragonBalls) {
-        toast({
-            variant: "destructive",
-            title: "No Scan Data",
-            description: "Please perform a sector scan first to place Dragon Balls.",
-        });
-        return;
-    }
-    setZoomLevel((prev) => (prev < 5 ? prev + 1 : 0));
+     toast({
+      title: "Fonctionnalité désactivée",
+      description: "Le zoom est en cours de reconstruction.",
+    });
   };
 
-  const resetZoom = () => {
-    setZoomLevel(0);
-  };
-
-  const handleSummonShenron = () => {
-    setIsShenronSanctuaryOpen(true);
-  };
-  
   const resetGame = () => {
     setIsShenronSanctuaryOpen(false);
-    setDragonBalls(null);
-    setCollectedBalls(Array(7).fill(false));
-    setZoomLevel(0);
-    toast({ title: "The hunt begins anew!"});
+    toast({ title: "Le jeu a été réinitialisé."});
   }
   
   const handleRangeChange = (newRange: string) => {
@@ -153,19 +56,19 @@ export default function CapsuleOS() {
           
           <div className="flex flex-col items-center gap-4 w-full">
             <Radar 
-              zoomLevel={zoomLevel} 
+              zoomLevel={0} 
               onZoom={handleZoom} 
-              onResetZoom={resetZoom}
+              onResetZoom={() => {}}
               isLoading={isPending}
-              dragonBalls={dragonBalls}
+              dragonBalls={null}
               collectedBalls={collectedBalls}
-              playerLocation={playerLocation}
+              playerLocation={null}
               satelliteRange={parseInt(satelliteRange, 10) * 1000}
             />
           </div>
           
           {allBallsCollected && (
-             <Button onClick={handleSummonShenron} size="lg" className="mt-4 animate-bounce">
+             <Button onClick={() => setIsShenronSanctuaryOpen(true)} size="lg" className="mt-4 animate-bounce">
                 Appeler Shenron
              </Button>
           )}

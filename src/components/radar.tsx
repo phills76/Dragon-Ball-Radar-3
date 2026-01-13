@@ -2,7 +2,6 @@
 
 import { cn } from "@/lib/utils";
 import TacticalMap from "./tactical-map";
-import { getDistance } from "@/lib/geolocation";
 
 interface RadarProps {
   zoomLevel: number;
@@ -18,75 +17,27 @@ interface RadarProps {
 export function Radar({ zoomLevel, onZoom, onResetZoom, isLoading, dragonBalls, playerLocation, satelliteRange, collectedBalls }: RadarProps) {
   
   const getZoomConfig = () => {
-    const scales = [1, 1.2, 1.4, 1.6, 1.8, 1.8];
-    const baseRange = satelliteRange;
-    const ranges = [
-      baseRange,
-      baseRange / 2,
-      baseRange / 5,
-      baseRange / 10,
-      baseRange / 50,
-      0
-    ];
-    const labels = [
-      `${(ranges[0] / 1000).toFixed(0)}km`,
-      `${(ranges[1] / 1000).toFixed(1)}km`,
-      `${(ranges[2] / 1000).toFixed(1)}km`,
-      `${(ranges[3] / 1000).toFixed(2)}km`,
-      `${Math.round(ranges[4])}m`,
-      "Tactical"
-    ];
-
-    const level = Math.min(zoomLevel, scales.length - 1);
-
+    const level = 0; // Zoom désactivé
     return {
-        scale: scales[level],
-        range: ranges[level],
-        label: labels[level],
+        scale: 1,
+        range: satelliteRange,
+        label: `${(satelliteRange / 1000).toFixed(0)}km`,
     };
   };
 
   const currentZoom = getZoomConfig();
-  const displayZoomLevel = zoomLevel < 5 ? zoomLevel + 1 : 5;
+  const displayZoomLevel = 1;
   const isTacticalView = zoomLevel >= 5;
   
   const radarStyle = {
     '--zoom-scale': currentZoom.scale,
   } as React.CSSProperties;
 
-  const getBallPosition = (ball: any) => {
-    if (!playerLocation || currentZoom.range === 0) {
-      return { top: '50%', left: '50%', display: 'none' };
-    }
-
-    const distance = getDistance(playerLocation.lat, playerLocation.lng, ball.latitude, ball.longitude);
-    
-    const dy = ball.latitude - playerLocation.lat;
-    const dx = Math.cos(playerLocation.lat * Math.PI / 180) * (ball.longitude - playerLocation.lng);
-    const bearing = Math.atan2(dx, dy);
-
-    const maxDistanceOnRadar = 150; // Max pixels from center
-    
-    if (distance > currentZoom.range) {
-      return { display: 'none' };
-    }
-    
-    const radarDistance = (distance / currentZoom.range) * maxDistanceOnRadar;
-    
-    const x = radarDistance * Math.sin(bearing);
-    const y = -radarDistance * Math.cos(bearing);
-
-    return {
-      transform: `translate(${x}px, ${y}px)`,
-      display: 'block',
-    };
-  };
-  
   return (
     <div
       className="relative w-64 h-64 sm:w-80 sm:h-80 bg-zinc-900 rounded-full border-4 border-zinc-700/50 flex items-center justify-center transition-all duration-500 shadow-2xl shadow-zinc-950/50 p-2 cursor-pointer"
       aria-label="Radar, cliquez pour zoomer"
-      onClick={!isTacticalView ? onZoom : undefined}
+      onClick={onZoom}
     >
       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full bg-black/50 backdrop-blur-sm text-white font-mono text-xs px-3 py-1 rounded-full border border-white/20">
         ZOOM: {displayZoomLevel}/5 ({currentZoom.label})
@@ -95,11 +46,11 @@ export function Radar({ zoomLevel, onZoom, onResetZoom, isLoading, dragonBalls, 
         className="relative w-full h-full rounded-full overflow-hidden" 
         style={{ background: '#185826' }}
       >
-        {isTacticalView && dragonBalls ? (
+        {isTacticalView ? (
              <TacticalMap
-                 playerLocation={playerLocation}
-                 dragonBalls={dragonBalls}
-                 collectedBalls={collectedBalls}
+                 playerLocation={null}
+                 dragonBalls={null}
+                 collectedBalls={[]}
                  onResetZoom={onResetZoom}
              />
         ) : (
@@ -142,15 +93,6 @@ export function Radar({ zoomLevel, onZoom, onResetZoom, isLoading, dragonBalls, 
             <div className="absolute top-0 left-1/2 w-1/2 h-1/2 bg-gradient-to-bl from-green-400/50 via-green-400/20 to-transparent" style={{ transformOrigin: 'bottom left' }} />
             </div>
             
-            {dragonBalls && playerLocation && dragonBalls.map((ball: any, index: number) => (
-            !collectedBalls[index] &&
-            <div
-                key={`ball-indicator-${index}`}
-                className="absolute top-1/2 left-1/2 w-3 h-3 rounded-full bg-primary shadow-[0_0_6px_2px_hsl(var(--primary))] transition-transform duration-1000 ease-linear"
-                style={getBallPosition(ball)}
-            />
-            ))}
-
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
                 <div className="w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_hsl(var(--primary))] animate-[ping_1.5s_ease-out_infinite]" />
                 <div className="absolute top-0 left-0 w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_hsl(var(--primary))]" />
