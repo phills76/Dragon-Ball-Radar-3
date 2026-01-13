@@ -27,15 +27,6 @@ const MapController = ({ center }: { center: [number, number] }) => {
         }
     }, [center, map]);
 
-    useEffect(() => {
-        // This effect is to recenter the map if the player location changes significantly
-        // This is a simple implementation. A better one might involve a button to recenter.
-        if (map) {
-             map.panTo(center);
-        }
-    }, [center, map])
-
-
     return null;
 }
 
