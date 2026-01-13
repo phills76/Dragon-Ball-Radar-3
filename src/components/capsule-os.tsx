@@ -24,10 +24,17 @@ type PlayerStats = {
   collectRadius: number;
 };
 
+const rangeToZoomMap: { [key: string]: number } = {
+  "1000": 0,
+  "100": 1,
+  "10": 2,
+  "1": 3,
+};
+
 export default function CapsuleOS() {
   const [stats] = useState<PlayerStats>({ race: 'Terrien', collectRadius: 50 });
   const [satelliteRange, setSatelliteRange] = useState<string>('10');
-  const [zoomLevel, setZoomLevel] = useState(0);
+  const [zoomLevel, setZoomLevel] = useState(2);
   const [dragonBalls, setDragonBalls] = useState<DragonBallPlacementOutput | null>(null);
   const [collectedBalls, setCollectedBalls] = useState<boolean[]>(Array(7).fill(false));
   const [playerLocation, setPlayerLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -100,7 +107,8 @@ export default function CapsuleOS() {
     startTransition(async () => {
       setDragonBalls(null);
       setCollectedBalls(Array(7).fill(false));
-      setZoomLevel(0);
+      const newZoomLevel = rangeToZoomMap[satelliteRange] ?? 0;
+      setZoomLevel(newZoomLevel);
 
       const result = await findDragonBalls({ satelliteRangeKm: parseInt(satelliteRange, 10) });
       if (result.success && result.data) {
@@ -142,6 +150,12 @@ export default function CapsuleOS() {
     setZoomLevel(0);
     toast({ title: "The hunt begins anew!"});
   }
+  
+  const handleRangeChange = (newRange: string) => {
+    setSatelliteRange(newRange);
+    const newZoomLevel = rangeToZoomMap[newRange] ?? 0;
+    setZoomLevel(newZoomLevel);
+  }
 
   return (
     <>
@@ -169,7 +183,7 @@ export default function CapsuleOS() {
       <div className="w-full max-w-4xl mt-4">
         <ControlPanel
             satelliteRange={satelliteRange}
-            onRangeChange={setSatelliteRange}
+            onRangeChange={handleRangeChange}
             onScan={handleSearch}
             isScanning={isPending}
             collectRadius={stats.collectRadius}

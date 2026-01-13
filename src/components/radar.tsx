@@ -11,25 +11,26 @@ interface RadarProps {
 }
 
 const zoomConfig = [
-  { scale: 1, range: 100000, label: "100km" }, // Level 0
-  { scale: 1.15, range: 10000, label: "10km" },  // Level 1
-  { scale: 1.3, range: 1000, label: "1km" },   // Level 2
-  { scale: 1.45, range: 500, label: "500m" },   // Level 3
-  { scale: 1.6, range: 100, label: "100m" },   // Level 4
-  { scale: 1.75, range: 0, label: "Tactical" } // Level 5 (Map)
+  { scale: 1, range: 1000000, label: "1000km" }, // Level 0
+  { scale: 1.15, range: 100000, label: "100km" },  // Level 1
+  { scale: 1.3, range: 10000, label: "10km" },   // Level 2
+  { scale: 1.45, range: 1000, label: "1km" },   // Level 3
+  { scale: 1.6, range: 500, label: "500m" },   // Level 4
+  { scale: 1.75, range: 100, label: "100m" } // Level 5 -> Tactical
 ];
 
 
 export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls, playerLocation }: RadarProps) {
   
-  const currentZoom = zoomConfig[zoomLevel];
+  const currentZoom = zoomLevel < 5 ? zoomConfig[zoomLevel] : { scale: 1.8, range: 0, label: "Tactical" };
+  const displayZoomLevel = zoomLevel < 5 ? zoomLevel : 5;
   
   const radarStyle = {
     '--zoom-scale': currentZoom.scale,
   } as React.CSSProperties;
 
   const getBallPosition = (ball: any) => {
-    if (!playerLocation) {
+    if (!playerLocation || currentZoom.range === 0) {
       return { top: '50%', left: '50%', display: 'none' };
     }
 
@@ -61,7 +62,7 @@ export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls, playerLocatio
       onClick={onZoom}
     >
       <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full bg-black/50 backdrop-blur-sm text-white font-mono text-xs px-3 py-1 rounded-full border border-white/20">
-        ZOOM: {zoomLevel}/5 ({currentZoom.label})
+        ZOOM: {displayZoomLevel}/5 ({currentZoom.label})
       </div>
       <div 
         className="relative w-full h-full rounded-full overflow-hidden" 
