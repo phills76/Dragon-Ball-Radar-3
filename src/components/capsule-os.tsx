@@ -5,18 +5,13 @@ import { findDragonBalls } from '@/app/actions';
 import type { DragonBallPlacementOutput } from '@/ai/flows/dragon-ball-placement';
 import { useToast } from '@/hooks/use-toast';
 import { getDistance } from '@/lib/geolocation';
-import { cn } from '@/lib/utils';
-import { Loader2 } from 'lucide-react';
-
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Inventory } from './inventory';
-import { Stats } from './stats';
 import { Radar } from './radar';
 import { TacticalMap } from './tactical-map';
 import { ShenronSanctuary } from './shenron-sanctuary';
-import { MainMenu } from './main-menu';
+import { ControlPanel } from './control-panel';
 
 type PlayerStats = {
   race: string;
@@ -148,55 +143,16 @@ export default function CapsuleOS() {
         <CardContent className="flex flex-col items-center gap-8 p-4 sm:p-8 pt-8">
           <Inventory collectedBalls={collectedBalls} />
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full items-start">
-            <div className="flex flex-col items-center gap-4 order-2 md:order-1 pt-4">
-              <h3 className="font-headline text-lg text-accent">Satellite Range</h3>
-              <Select value={satelliteRange} onValueChange={setSatelliteRange} disabled={isPending}>
-                <SelectTrigger className="w-[180px] bg-secondary">
-                  <SelectValue placeholder="Select range" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">1 km</SelectItem>
-                  <SelectItem value="10">10 km</SelectItem>
-                  <SelectItem value="100">100 km</SelectItem>
-                  <SelectItem value="1000">1000 km</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="order-1 md:order-2 flex flex-col items-center gap-4">
-                <Radar 
-                  zoomLevel={zoomLevel} 
-                  onZoom={handleZoom} 
-                  isLoading={isPending}
-                  dragonBalls={dragonBalls}
-                  playerLocation={playerLocation}
-                />
-                <Button
-                    onClick={handleSearch}
-                    disabled={isPending}
-                    className={cn(
-                        "w-full",
-                        isPending && "animate-pulse"
-                    )}
-                    size="lg"
-                    >
-                    {isPending ? (
-                        <Loader2 className="w-6 h-6 animate-spin" />
-                    ) : (
-                        <>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5c-2.1 2.1-2.1 5.6 0 7.7 2.1 2.1 5.6 2.1 7.7 0l1.4-1.4c.5-.5.5-1.2 0-1.7l-5.3-5.3c-.5-.5-1.2-.5-1.7 0l-2.1 2.1z"/><path d="m19.5 2.5 2 2"/><path d="m16.5 5.5 2 2"/><path d="m13.5 8.5 2 2"/><path d="m22 2-7.5 7.5"/><path d="M10.8 12.2 2 22"/></svg>
-                        <span>SCAN</span>
-                        </>
-                    )}
-                </Button>
-            </div>
-            
-            <div className="flex justify-center order-3 pt-4">
-                <Stats race={stats.race} collectRadius={stats.collectRadius} />
-            </div>
+          <div className="flex flex-col items-center gap-4 w-full">
+            <Radar 
+              zoomLevel={zoomLevel} 
+              onZoom={handleZoom} 
+              isLoading={isPending}
+              dragonBalls={dragonBalls}
+              playerLocation={playerLocation}
+            />
           </div>
-
+          
           {allBallsCollected && (
              <Button onClick={handleSummonShenron} size="lg" className="mt-4 animate-bounce">
                 Appeler Shenron
@@ -204,6 +160,15 @@ export default function CapsuleOS() {
           )}
         </CardContent>
       </Card>
+      <div className="w-full max-w-4xl mt-4">
+        <ControlPanel
+            satelliteRange={satelliteRange}
+            onRangeChange={setSatelliteRange}
+            onScan={handleSearch}
+            isScanning={isPending}
+            collectRadius={stats.collectRadius}
+          />
+      </div>
       
       {zoomLevel === 5 && dragonBalls && (
          <TacticalMap 

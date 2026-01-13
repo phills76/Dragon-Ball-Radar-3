@@ -94,6 +94,9 @@ export default {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
       },
+      letterSpacing: {
+        'widest-xl': '0.4em',
+      },
     },
   },
   plugins: [require('tailwindcss-animate')],
