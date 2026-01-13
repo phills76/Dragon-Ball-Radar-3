@@ -69,7 +69,7 @@ export function TacticalMap({ dragonBalls, playerLocation, collectedBalls, onClo
                 key={index}
                 position={{ lat: ball.latitude, lng: ball.longitude }}
               >
-                <DragonBallIcon starCount={index + 1} isCollected={false} className="w-10 h-10" />
+                <DragonBallIcon starCount={index + 1} isCollected={true} className="w-10 h-10" />
               </AdvancedMarker>
             )
           ))}
