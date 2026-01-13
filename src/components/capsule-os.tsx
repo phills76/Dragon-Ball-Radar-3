@@ -9,9 +9,15 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Inventory } from './inventory';
 import { Radar } from './radar';
-import { TacticalMap } from './tactical-map';
 import { ShenronSanctuary } from './shenron-sanctuary';
 import { ControlPanel } from './control-panel';
+import dynamic from 'next/dynamic';
+
+const TacticalMap = dynamic(() => import('./tactical-map').then(mod => mod.TacticalMap), {
+  ssr: false,
+  loading: () => <p>Loading Map...</p>
+});
+
 
 type PlayerStats = {
   race: string;
