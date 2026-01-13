@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback, useTransition } from 'react';
-import dynamic from 'next/dynamic';
 import { findDragonBalls } from '@/app/actions';
 import type { DragonBallPlacementOutput } from '@/ai/flows/dragon-ball-placement';
 import { useToast } from '@/hooks/use-toast';
@@ -11,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Inventory } from './inventory';
 import { ShenronSanctuary } from './shenron-sanctuary';
 import { ControlPanel } from './control-panel';
-import { Skeleton } from './ui/skeleton';
 import { Radar } from './radar';
 
 type PlayerStats = {
@@ -127,6 +125,10 @@ export default function CapsuleOS() {
     setZoomLevel((prev) => (prev < 5 ? prev + 1 : 0)); // Cycle zoom from 0 to 5, then back to 0
   };
 
+  const resetZoom = () => {
+    setZoomLevel(0);
+  };
+
   const handleSummonShenron = () => {
     setIsShenronSanctuaryOpen(true);
   };
@@ -153,6 +155,7 @@ export default function CapsuleOS() {
             <Radar 
               zoomLevel={zoomLevel} 
               onZoom={handleZoom} 
+              onResetZoom={resetZoom}
               isLoading={isPending}
               dragonBalls={dragonBalls}
               collectedBalls={collectedBalls}

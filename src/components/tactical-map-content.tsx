@@ -13,7 +13,7 @@ interface TacticalMapContentProps {
   dragonBalls: any[] | null;
   collectedBalls: boolean[];
   center: [number, number];
-  onZoom: () => void;
+  onResetZoom: () => void;
 }
 
 const MapController = ({ center }: { center: [number, number] }) => {
@@ -30,7 +30,7 @@ const MapController = ({ center }: { center: [number, number] }) => {
     return null;
 }
 
-export default function TacticalMapContent({ playerLocation, dragonBalls, collectedBalls, center, onZoom }: TacticalMapContentProps) {
+export default function TacticalMapContent({ playerLocation, dragonBalls, collectedBalls, center, onResetZoom }: TacticalMapContentProps) {
     const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
     const playerIconMarkup = renderToStaticMarkup(
@@ -94,8 +94,8 @@ export default function TacticalMapContent({ playerLocation, dragonBalls, collec
                     )
                 ))}
             </MapContainer>
-            <div className="absolute top-2 right-2 z-[1000] flex flex-col gap-2">
-                <Button onClick={onZoom} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80 rounded-full">
+            <div className="absolute top-4 right-4 z-[1000] flex flex-col gap-2">
+                <Button onClick={onResetZoom} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80 rounded-full">
                     <ZoomOut className="w-5 h-5" />
                 </Button>
                 <Button onClick={toggleTheme} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80 rounded-full">

@@ -4,13 +4,26 @@ import { getDistance } from "@/lib/geolocation";
 import dynamic from 'next/dynamic';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DivIcon } from 'leaflet';
-import { User } from "lucide-react";
+import { User, ZoomOut, Sun, Moon } from "lucide-react";
 import { DragonBallIcon } from './dragon-ball-icon';
-import { useEffect } from 'react';
+import { useEffect, useState, useRef } from 'react';
+import 'leaflet/dist/leaflet.css';
+
+// Dynamically import leaflet components
+const MapContainer = dynamic(() => import('react-leaflet-v4').then(mod => mod.MapContainer), { ssr: false });
+const TileLayer = dynamic(() => import('react-leaflet-v4').then(mod => mod.TileLayer), { ssr: false });
+const Marker = dynamic(() => import('react-leaflet-v4').then(mod => mod.Marker), { ssr: false });
+const useMap = dynamic(() => import('react-leaflet-v4').then(mod => mod.useMap), { ssr: false });
+
+const TacticalMapContent = dynamic(() => import('./tactical-map-content'), {
+  ssr: false,
+  loading: () => <div className="w-full h-full bg-green-900 animate-pulse" />,
+});
 
 interface RadarProps {
   zoomLevel: number;
   onZoom: () => void;
+  onResetZoom: () => void;
   isLoading: boolean;
   dragonBalls: any[] | null;
   collectedBalls: boolean[];
@@ -18,37 +31,33 @@ interface RadarProps {
   satelliteRange: number; // in meters
 }
 
-const TacticalMapContent = dynamic(() => import('./tactical-map-content'), {
-  ssr: false,
-  loading: () => <div className="w-full h-full bg-green-900 animate-pulse" />,
-});
 
-
-export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls, playerLocation, satelliteRange, collectedBalls }: RadarProps) {
+export function Radar({ zoomLevel, onZoom, onResetZoom, isLoading, dragonBalls, playerLocation, satelliteRange, collectedBalls }: RadarProps) {
   
   const getZoomConfig = () => {
-    if (zoomLevel >= 5) {
-        return { scale: 1.8, range: 0, label: "Tactical" };
-    }
-    const rangeInMeters = satelliteRange / (2 ** zoomLevel);
-    
-    let label;
-    if (rangeInMeters >= 1000) {
-        label = `${(rangeInMeters / 1000).toFixed(0)}km`;
-    } else {
-        label = `${Math.round(rangeInMeters)}m`;
-    }
-    
+    const scales = [1, 1.2, 1.4, 1.6, 1.8, 1.8];
+    const ranges = [satelliteRange, satelliteRange / 2, satelliteRange / 5, satelliteRange / 10, satelliteRange / 50, 0];
+    const labels = [
+      `${(satelliteRange / 1000).toFixed(0)}km`, 
+      `${(satelliteRange / 2000).toFixed(1)}km`,
+      `${(satelliteRange / 5000).toFixed(1)}km`,
+      `${(satelliteRange / 10000).toFixed(2)}km`,
+      `${Math.round(satelliteRange / 50)}m`,
+      "Tactical"
+    ];
+
+    const level = Math.min(zoomLevel, scales.length - 1);
+
     return {
-        scale: 1 + (zoomLevel * 0.2),
-        range: rangeInMeters,
-        label: label,
+        scale: scales[level],
+        range: ranges[level],
+        label: labels[level],
     };
   };
 
   const currentZoom = getZoomConfig();
   const displayZoomLevel = zoomLevel < 5 ? zoomLevel + 1 : 5;
-  const isTacticalView = zoomLevel === 5;
+  const isTacticalView = zoomLevel >= 5;
   
   const radarStyle = {
     '--zoom-scale': currentZoom.scale,
@@ -81,7 +90,7 @@ export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls, playerLocatio
 
   const center = playerLocation 
     ? [playerLocation.lat, playerLocation.lng] as [number, number]
-    : (dragonBalls && dragonBalls.length > 0 ? [dragonBalls[0].latitude, dragonBalls[0].longitude] : [0,0]) as [number, number];
+    : (dragonBalls && dragonBalls.length > 0 ? [dragonBalls[0].latitude, dragonBalls[0].longitude] : [48.85, 2.35]) as [number, number];
 
 
   return (
@@ -103,7 +112,7 @@ export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls, playerLocatio
                  dragonBalls={dragonBalls}
                  collectedBalls={collectedBalls}
                  center={center}
-                 onZoom={onZoom}
+                 onResetZoom={onResetZoom}
              />
         ) : (
         <>
