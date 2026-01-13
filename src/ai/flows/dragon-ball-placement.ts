@@ -16,6 +16,8 @@ const DragonBallPlacementInputSchema = z.object({
   satelliteRangeKm: z
     .number()
     .describe('The satellite range in kilometers for placing Dragon Balls.'),
+  latitude: z.number().describe('The starting latitude for the search.'),
+  longitude: z.number().describe('The starting longitude for the search.'),
 });
 export type DragonBallPlacementInput = z.infer<typeof DragonBallPlacementInputSchema>;
 
@@ -40,7 +42,8 @@ const dragonBallPlacementPrompt = ai.definePrompt({
   output: {schema: DragonBallPlacementOutputSchema},
   prompt: `You are a game master placing 7 Dragon Balls in a real-world environment.
 
-  Given a satellite range of {{satelliteRangeKm}} kilometers, identify 7 plausible, real-world public locations.
+  The player is currently located near latitude {{latitude}} and longitude {{longitude}}.
+  Given a satellite range of {{satelliteRangeKm}} kilometers, identify 7 plausible, real-world public locations within that range.
   
   **CRITICAL CONSTRAINTS:**
   1.  All locations MUST be public and easily accessible (e.g., parks, monuments, public squares).

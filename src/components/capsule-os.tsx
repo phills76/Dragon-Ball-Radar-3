@@ -35,7 +35,8 @@ export default function CapsuleOS() {
     startTransition(async () => {
       try {
         const range = parseInt(satelliteRange, 10);
-        const locations = await findDragonBalls(range);
+        // Coordonnées de Paris par défaut. Plus tard, nous utiliserons la localisation du joueur.
+        const locations = await findDragonBalls(range, 48.8566, 2.3522);
         setDragonBalls(locations);
         toast({
           title: "Scan réussi !",
