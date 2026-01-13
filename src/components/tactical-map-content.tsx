@@ -94,7 +94,7 @@ export default function TacticalMapContent({ playerLocation, dragonBalls, collec
                     )
                 ))}
             </MapContainer>
-            <div className="absolute top-4 right-4 z-[1000] flex flex-col gap-2">
+            <div className="absolute top-8 right-8 z-[1000] flex flex-col gap-2">
                 <Button onClick={onResetZoom} variant="ghost" size="icon" className="bg-background/50 hover:bg-background/80 rounded-full">
                     <ZoomOut className="w-5 h-5" />
                 </Button>
