@@ -114,14 +114,6 @@ export default function CapsuleOS() {
   }, [satelliteRange, toast]);
 
   const handleZoom = () => {
-    if (!dragonBalls) {
-        toast({
-            variant: "destructive",
-            title: "No Scan Data",
-            description: "Please perform a scan first to find Dragon Balls.",
-        });
-        return;
-    }
     setZoomLevel((prev) => (prev < 5 ? prev + 1 : 5));
   };
 
@@ -170,9 +162,9 @@ export default function CapsuleOS() {
           />
       </div>
       
-      {zoomLevel === 5 && dragonBalls && (
+      {zoomLevel === 5 && (
          <TacticalMap 
-            dragonBalls={dragonBalls}
+            dragonBalls={dragonBalls ?? []}
             playerLocation={playerLocation}
             collectionRadius={stats.collectRadius}
             collectedBalls={collectedBalls}
