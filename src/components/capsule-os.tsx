@@ -139,7 +139,7 @@ export default function CapsuleOS() {
 
   return (
     <>
-      <Card className="w-full max-w-4xl bg-background/70 backdrop-blur-sm border-accent/20 text-foreground overflow-hidden shadow-2xl shadow-primary/10 mt-20">
+      <Card className="w-full max-w-4xl bg-background/40 backdrop-blur-sm border-accent/20 text-foreground overflow-hidden shadow-2xl shadow-primary/10 mt-20">
         <CardContent className="flex flex-col items-center gap-8 p-4 sm:p-8 pt-8">
           <Inventory collectedBalls={collectedBalls} />
           
