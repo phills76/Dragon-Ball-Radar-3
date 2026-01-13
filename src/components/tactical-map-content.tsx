@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet-v4';
 import { DivIcon } from 'leaflet';
@@ -18,9 +18,24 @@ interface TacticalMapContentProps {
 
 const MapController = ({ center }: { center: [number, number] }) => {
     const map = useMap();
+    const isInitialized = useRef(false);
+
     useEffect(() => {
-        map.setView(center, 15);
+        if (!isInitialized.current && map) {
+            map.setView(center, 15);
+            isInitialized.current = true;
+        }
     }, [center, map]);
+
+    useEffect(() => {
+        // This effect is to recenter the map if the player location changes significantly
+        // This is a simple implementation. A better one might involve a button to recenter.
+        if (map) {
+             map.panTo(center);
+        }
+    }, [center, map])
+
+
     return null;
 }
 
@@ -54,7 +69,7 @@ export default function TacticalMapContent({ playerLocation, dragonBalls, collec
     
     return (
         <div className="relative w-full h-full">
-            <MapContainer center={center} zoom={13} scrollWheelZoom={true} className="w-full h-full" zoomControl={false} attributionControl={false}>
+            <MapContainer center={center} zoom={15} scrollWheelZoom={true} className="w-full h-full" zoomControl={false} attributionControl={false}>
                 <MapController center={center} />
                 <TileLayer
                     url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
