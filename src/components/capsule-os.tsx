@@ -26,15 +26,15 @@ type PlayerStats = {
 
 const rangeToZoomMap: { [key: string]: number } = {
   "1000": 0,
-  "100": 1,
-  "10": 2,
-  "1": 3,
+  "100": 0,
+  "10": 0,
+  "1": 0,
 };
 
 export default function CapsuleOS() {
   const [stats] = useState<PlayerStats>({ race: 'Terrien', collectRadius: 50 });
   const [satelliteRange, setSatelliteRange] = useState<string>('10');
-  const [zoomLevel, setZoomLevel] = useState(2);
+  const [zoomLevel, setZoomLevel] = useState(0);
   const [dragonBalls, setDragonBalls] = useState<DragonBallPlacementOutput | null>(null);
   const [collectedBalls, setCollectedBalls] = useState<boolean[]>(Array(7).fill(false));
   const [playerLocation, setPlayerLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -153,8 +153,6 @@ export default function CapsuleOS() {
   
   const handleRangeChange = (newRange: string) => {
     setSatelliteRange(newRange);
-    const newZoomLevel = rangeToZoomMap[newRange] ?? 0;
-    setZoomLevel(newZoomLevel);
   }
 
   return (
@@ -170,6 +168,7 @@ export default function CapsuleOS() {
               isLoading={isPending}
               dragonBalls={dragonBalls}
               playerLocation={playerLocation}
+              satelliteRange={parseInt(satelliteRange, 10) * 1000}
             />
           </div>
           

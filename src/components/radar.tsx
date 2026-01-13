@@ -8,22 +8,37 @@ interface RadarProps {
   isLoading: boolean;
   dragonBalls: any; 
   playerLocation: any;
+  satelliteRange: number; // in meters
 }
 
-const zoomConfig = [
-  { scale: 1, range: 1000000, label: "1000km" }, // Level 0
-  { scale: 1.15, range: 100000, label: "100km" },  // Level 1
-  { scale: 1.3, range: 10000, label: "10km" },   // Level 2
-  { scale: 1.45, range: 1000, label: "1km" },   // Level 3
-  { scale: 1.6, range: 500, label: "500m" },   // Level 4
-  { scale: 1.75, range: 100, label: "100m" } // Level 5 -> Tactical
+const zoomSteps = [
+    { multiplier: 1, label: "100%" },
+    { multiplier: 0.5, label: "50%" },
+    { multiplier: 0.25, label: "25%" },
+    { multiplier: 0.1, label: "10%" },
+    { multiplier: 0.05, label: "5%" },
 ];
 
 
-export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls, playerLocation }: RadarProps) {
+export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls, playerLocation, satelliteRange }: RadarProps) {
   
-  const currentZoom = zoomLevel < 5 ? zoomConfig[zoomLevel] : { scale: 1.8, range: 0, label: "Tactical" };
-  const displayZoomLevel = zoomLevel < 5 ? zoomLevel : 5;
+  const getZoomConfig = () => {
+    if (zoomLevel >= 5) {
+        return { scale: 1.8, range: 0, label: "Tactical" };
+    }
+    const step = zoomSteps[zoomLevel];
+    const rangeInMeters = satelliteRange * step.multiplier;
+    const label = rangeInMeters >= 1000 ? `${(rangeInMeters / 1000).toFixed(1)}km` : `${Math.round(rangeInMeters)}m`;
+    
+    return {
+        scale: 1 + (zoomLevel * 0.15),
+        range: rangeInMeters,
+        label: label,
+    };
+  };
+
+  const currentZoom = getZoomConfig();
+  const displayZoomLevel = zoomLevel < 5 ? zoomLevel + 1 : 5;
   
   const radarStyle = {
     '--zoom-scale': currentZoom.scale,
@@ -41,8 +56,7 @@ export function Radar({ zoomLevel, onZoom, isLoading, dragonBalls, playerLocatio
     const effectiveDistance = Math.min(distance, currentZoom.range);
     const radarDistance = (effectiveDistance / currentZoom.range) * maxDistanceOnRadar;
     
-    // Don't show if out of current zoom range and not max zoom
-    if (distance > currentZoom.range && zoomLevel < 4) {
+    if (distance > currentZoom.range) {
       return { display: 'none' };
     }
 
