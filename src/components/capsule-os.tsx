@@ -23,8 +23,10 @@ export default function CapsuleOS() {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   
-  const [dragonBalls, setDragonBalls] = useState<DragonBallPlacementOutput | null>(null);
+  // La logique des Dragon Balls est désactivée pour l'instant
+  const [dragonBalls] = useState<DragonBallPlacementOutput | null>(null);
 
+  // L'inventaire est statique pour l'instant
   const collectedBalls = Array(7).fill(false);
   const allBallsCollected = collectedBalls.every(Boolean);
 
