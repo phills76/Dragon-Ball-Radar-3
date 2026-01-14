@@ -162,9 +162,10 @@ export default function CapsuleOS() {
               onSelectBall={handleSelectBall}
               selectedBallIndex={selectedBallIndex}
             />
-            {selectedBall && (
+            {selectedBall && selectedBallIndex !== null && (
               <DragonBallInfo
-                name={selectedBall.name}
+                ballNumber={selectedBallIndex + 1}
+                locationName={selectedBall.name}
                 distance={distanceToBall}
               />
             )}
