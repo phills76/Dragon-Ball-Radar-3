@@ -10,6 +10,8 @@ import { ControlPanel } from './control-panel';
 import { Radar } from './radar';
 import { findDragonBalls } from '@/app/actions';
 import { DragonBallPlacementOutput } from '@/ai/flows/dragon-ball-placement';
+import { DragonBallInfo } from './dragon-ball-info';
+import { getDistance } from '@/lib/geolocation';
 
 type PlayerStats = {
   race: string;
@@ -29,6 +31,8 @@ export default function CapsuleOS() {
   const [isShenronSanctuaryOpen, setIsShenronSanctuaryOpen] = useState(false);
   const [userLocation, setUserLocation] = useState<GeolocationCoords | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [selectedBallIndex, setSelectedBallIndex] = useState<number | null>(null);
+
 
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
@@ -92,6 +96,7 @@ export default function CapsuleOS() {
         if (locations && locations.length === 7) {
           setDragonBalls(locations);
           setCollectedBalls(Array(7).fill(false)); // Réinitialiser l'inventaire
+          setSelectedBallIndex(null); // Déselectionner la boule
           toast({
             title: 'Scan terminé !',
             description: '7 Dragon Balls ont été dispersées. Bonne chance !',
@@ -114,12 +119,34 @@ export default function CapsuleOS() {
     setIsShenronSanctuaryOpen(false);
     setDragonBalls(null);
     setCollectedBalls(Array(7).fill(false));
+    setSelectedBallIndex(null);
     toast({ title: 'Le jeu a été réinitialisé.' });
   };
 
   const handleRangeChange = (newRange: string) => {
     setSatelliteRange(newRange);
   };
+  
+  const handleSelectBall = (index: number | null) => {
+    if (selectedBallIndex === index) {
+      setSelectedBallIndex(null); // Déselectionne si on clique sur la même
+    } else {
+      setSelectedBallIndex(index);
+    }
+  };
+
+  const selectedBall =
+    selectedBallIndex !== null && dragonBalls ? dragonBalls[selectedBallIndex] : null;
+
+  const distanceToBall =
+    selectedBall && userLocation
+      ? getDistance(
+          userLocation.latitude,
+          userLocation.longitude,
+          selectedBall.lat,
+          selectedBall.lng
+        )
+      : null;
 
   return (
     <>
@@ -132,7 +159,15 @@ export default function CapsuleOS() {
               isLoading={isPending}
               dragonBalls={dragonBalls}
               userLocation={userLocation}
+              onSelectBall={handleSelectBall}
+              selectedBallIndex={selectedBallIndex}
             />
+            {selectedBall && (
+              <DragonBallInfo
+                name={selectedBall.name}
+                distance={distanceToBall}
+              />
+            )}
           </div>
 
           {allBallsCollected && (

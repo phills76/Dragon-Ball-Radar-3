@@ -8,6 +8,8 @@ interface RadarProps {
   isLoading: boolean;
   dragonBalls: DragonBallPlacementOutput | null;
   userLocation: { latitude: number; longitude: number } | null;
+  onSelectBall: (index: number) => void;
+  selectedBallIndex: number | null;
 }
 
 // Calcule l'angle (azimut) entre deux points GPS en degrés
@@ -28,7 +30,7 @@ function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number
   return (brng + 360) % 360; // Normaliser entre 0 et 360
 }
 
-export function Radar({ isLoading, dragonBalls, userLocation }: RadarProps) {
+export function Radar({ isLoading, dragonBalls, userLocation, onSelectBall, selectedBallIndex }: RadarProps) {
 
   return (
     <div
@@ -89,22 +91,38 @@ export function Radar({ isLoading, dragonBalls, userLocation }: RadarProps) {
           const radarRadius = 90; // Pourcentage du rayon du radar
           const x = 50 + radarRadius * 0.5 * Math.sin(bearing * Math.PI / 180);
           const y = 50 - radarRadius * 0.5 * Math.cos(bearing * Math.PI / 180);
+          const isSelected = selectedBallIndex === index;
 
           return (
-             <div
+             <button
               key={index}
-              className="absolute w-4 h-4"
+              className="absolute w-6 h-6 z-10"
               style={{
                 left: `${x}%`,
                 top: `${y}%`,
                 transform: 'translate(-50%, -50%)',
               }}
+              onClick={() => onSelectBall(index)}
+              aria-label={`Sélectionner Dragon Ball ${index + 1}`}
             >
-              <div className="relative flex items-center justify-center w-full h-full">
-                <div className="absolute w-3 h-3 bg-primary rounded-full animate-ping opacity-75"></div>
-                <DragonBallIcon starCount={index + 1} isCollected={true} className="w-4 h-4 absolute" />
+              <div className={cn(
+                  "relative flex items-center justify-center w-full h-full transition-all duration-200",
+                  isSelected && "scale-125"
+                )}>
+                <div className={cn(
+                  "absolute w-4 h-4 bg-primary rounded-full animate-ping opacity-75",
+                   isSelected && "w-6 h-6"
+                )}></div>
+                <DragonBallIcon 
+                  starCount={index + 1} 
+                  isCollected={true} 
+                  className={cn(
+                    "w-5 h-5 absolute transition-all duration-200",
+                    isSelected && "shadow-lg shadow-primary/50"
+                  )}
+                />
               </div>
-            </div>
+            </button>
           );
         })}
         
