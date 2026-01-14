@@ -6,7 +6,6 @@ import { DragonBallPlacementOutput } from "@/ai/flows/dragon-ball-placement";
 import { getDistance } from "@/lib/geolocation";
 import dynamic from 'next/dynamic';
 import 'leaflet/dist/leaflet.css';
-import { Circle, MapPin, PersonStanding } from 'lucide-react';
 import React from 'react';
 
 // Dynamically import the map components to avoid SSR issues
@@ -14,7 +13,6 @@ const MapContainer = dynamic(() => import('react-leaflet-v4').then(mod => mod.Ma
 const TileLayer = dynamic(() => import('react-leaflet-v4').then(mod => mod.TileLayer), { ssr: false });
 const Marker = dynamic(() => import('react-leaflet-v4').then(mod => mod.Marker), { ssr: false });
 const Popup = dynamic(() => import('react-leaflet-v4').then(mod => mod.Popup), { ssr: false });
-const CircleMarker = dynamic(() => import('react-leaflet-v4').then(mod => mod.CircleMarker), { ssr: false });
 
 
 interface RadarProps {
@@ -46,7 +44,7 @@ function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number
   return (brng + 360) % 360; // Normaliser entre 0 et 360
 }
 
-const RadarView = ({ isLoading, dragonBalls, userLocation, onSelectBall, selectedBallIndex, zoomDistance }: Omit<RadarProps, 'onRadarClick' | 'isMapView'> & {zoomDistance: number}) => {
+const RadarView = ({ isLoading, dragonBalls, userLocation, onSelectBall, selectedBallIndex, zoomDistance }: Omit<RadarProps, 'onRadarClick' | 'isMapView'>) => {
   return (
     <>
       <div 
@@ -159,7 +157,7 @@ const RadarView = ({ isLoading, dragonBalls, userLocation, onSelectBall, selecte
 }
 
 const MapView = ({ userLocation, dragonBalls }: Pick<RadarProps, 'userLocation' | 'dragonBalls'>) => {
-  if (!userLocation) return <div className="text-center">En attente des coordonnées GPS...</div>;
+  if (!userLocation) return <div className="text-center w-full h-full flex items-center justify-center">En attente des coordonnées GPS...</div>;
   
   // Need to import L here to avoid SSR issues
   const L = require('leaflet');
@@ -202,7 +200,7 @@ const MapView = ({ userLocation, dragonBalls }: Pick<RadarProps, 'userLocation' 
 
 
   return (
-    <MapContainer center={[userLocation.latitude, userLocation.longitude]} zoom={15} style={{ height: '100%', width: '100%', borderRadius: '1rem', border: '2px solid hsl(var(--primary))' }}>
+    <MapContainer center={[userLocation.latitude, userLocation.longitude]} zoom={15} style={{ height: '100%', width: '100%' }}>
       <TileLayer
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -232,14 +230,16 @@ export function Radar({ isLoading, dragonBalls, userLocation, onSelectBall, sele
     <div
       className={cn(
         "relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center transition-all duration-500",
-        !isMapView && "bg-zinc-900 rounded-full border-4 border-zinc-700/50 shadow-2xl shadow-zinc-950/50 p-2 cursor-pointer",
-        isMapView && "w-full max-w-2xl h-96"
-        )}
+        "bg-zinc-900 rounded-full border-4 border-zinc-700/50 shadow-2xl shadow-zinc-950/50 p-2",
+        !isMapView && "cursor-pointer"
+      )}
       aria-label="Radar"
       onClick={!isMapView ? onRadarClick : undefined}
     >
       {isMapView ? (
-        <MapView userLocation={userLocation} dragonBalls={dragonBalls} />
+        <div className="w-full h-full rounded-full overflow-hidden border-2 border-primary">
+            <MapView userLocation={userLocation} dragonBalls={dragonBalls} />
+        </div>
       ) : (
         <RadarView 
           isLoading={isLoading}

@@ -11,6 +11,7 @@ interface ControlPanelProps {
   isScanning: boolean;
   collectRadius: number;
   zoomLevel: number;
+  zoomDistance: number;
   isMapView: boolean;
 }
 
@@ -23,15 +24,6 @@ function formatDistance(distance: number): string {
   return `${(distance / 1000).toFixed(0)} km`;
 }
 
-
-const zoomLevelsConfig: Record<string, number[]> = {
-  '1': [500, 200, 50],
-  '10': [5000, 1000, 200],
-  '100': [50000, 10000, 1000],
-  '1000': [500000, 100000, 10000],
-};
-
-
 export function ControlPanel({
   satelliteRange,
   onRangeChange,
@@ -39,11 +31,9 @@ export function ControlPanel({
   isScanning,
   collectRadius,
   zoomLevel,
+  zoomDistance,
   isMapView,
 }: ControlPanelProps) {
-
-  const zoomDistances = zoomLevelsConfig[satelliteRange];
-  const currentZoomDistance = isMapView ? null : zoomDistances[zoomLevel];
   
   return (
     <div className="w-full p-4 bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl flex flex-col gap-4">
@@ -61,7 +51,7 @@ export function ControlPanel({
           ) : (
              <>
               <Layers className="h-4 w-4 text-emerald-500" />
-              <span className="font-mono text-emerald-400">ZOOM: {currentZoomDistance ? formatDistance(currentZoomDistance) : 'N/A'}</span>
+              <span className="font-mono text-emerald-400">ZOOM: {formatDistance(zoomDistance)}</span>
             </>
           )}
         </div>

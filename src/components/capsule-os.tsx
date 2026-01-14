@@ -24,10 +24,10 @@ type GeolocationCoords = {
 };
 
 const zoomLevelsConfig: Record<string, number[]> = {
-  '1': [500, 200, 50],
-  '10': [5000, 1000, 200],
-  '100': [50000, 10000, 1000],
-  '1000': [500000, 100000, 10000],
+  '1': [1000, 500, 200, 50],
+  '10': [10000, 5000, 1000, 200],
+  '100': [100000, 50000, 10000, 1000],
+  '1000': [1000000, 500000, 100000, 10000],
 };
 
 export default function CapsuleOS() {
@@ -39,7 +39,7 @@ export default function CapsuleOS() {
   const [userLocation, setUserLocation] = useState<GeolocationCoords | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [selectedBallIndex, setSelectedBallIndex] = useState<number | null>(null);
-  const [zoomLevel, setZoomLevel] = useState(0); // 0, 1, 2 pour les portées, 3 pour la carte
+  const [zoomLevel, setZoomLevel] = useState(0); // 0 = vue initiale, 1, 2, 3... sont les zooms
 
 
   const [isPending, startTransition] = useTransition();
@@ -47,7 +47,7 @@ export default function CapsuleOS() {
   
   const zoomDistances = useMemo(() => zoomLevelsConfig[satelliteRange], [satelliteRange]);
   const isMapView = zoomLevel === zoomDistances.length;
-  const currentZoomDistance = isMapView ? 0 : zoomDistances[zoomLevel];
+  const currentZoomDistance = zoomDistances[zoomLevel];
 
 
   useEffect(() => {
@@ -110,7 +110,7 @@ export default function CapsuleOS() {
           setDragonBalls(locations);
           setCollectedBalls(Array(7).fill(false)); // Réinitialiser l'inventaire
           setSelectedBallIndex(null); // Déselectionner la boule
-          setZoomLevel(0); // Réinitialiser le zoom
+          setZoomLevel(0); // Réinitialiser le zoom au niveau initial (vue d'ensemble)
           toast({
             title: 'Scan terminé !',
             description: '7 Dragon Balls ont été dispersées. Bonne chance !',
@@ -131,7 +131,7 @@ export default function CapsuleOS() {
   
   const handleRadarClick = () => {
     if (dragonBalls) {
-        setZoomLevel((prev) => (prev + 1) % (zoomDistances.length + 1));
+        setZoomLevel((prev) => (prev + 1) % zoomDistances.length);
     }
   };
   
@@ -211,6 +211,7 @@ export default function CapsuleOS() {
           isScanning={isPending}
           collectRadius={stats.collectRadius}
           zoomLevel={zoomLevel}
+          zoomDistance={currentZoomDistance}
           isMapView={isMapView}
         />
       </div>
