@@ -3,6 +3,19 @@
 import { cn } from "@/lib/utils";
 import { DragonBallIcon } from "./dragon-ball-icon";
 import { DragonBallPlacementOutput } from "@/ai/flows/dragon-ball-placement";
+import { getDistance } from "@/lib/geolocation";
+import dynamic from 'next/dynamic';
+import 'leaflet/dist/leaflet.css';
+import { Circle, MapPin, PersonStanding } from 'lucide-react';
+import React from 'react';
+
+// Dynamically import the map components to avoid SSR issues
+const MapContainer = dynamic(() => import('react-leaflet-v4').then(mod => mod.MapContainer), { ssr: false });
+const TileLayer = dynamic(() => import('react-leaflet-v4').then(mod => mod.TileLayer), { ssr: false });
+const Marker = dynamic(() => import('react-leaflet-v4').then(mod => mod.Marker), { ssr: false });
+const Popup = dynamic(() => import('react-leaflet-v4').then(mod => mod.Popup), { ssr: false });
+const CircleMarker = dynamic(() => import('react-leaflet-v4').then(mod => mod.CircleMarker), { ssr: false });
+
 
 interface RadarProps {
   isLoading: boolean;
@@ -10,6 +23,9 @@ interface RadarProps {
   userLocation: { latitude: number; longitude: number } | null;
   onSelectBall: (index: number) => void;
   selectedBallIndex: number | null;
+  onRadarClick: () => void;
+  zoomDistance: number; // in meters
+  isMapView: boolean;
 }
 
 // Calcule l'angle (azimut) entre deux points GPS en degrés
@@ -30,13 +46,9 @@ function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number
   return (brng + 360) % 360; // Normaliser entre 0 et 360
 }
 
-export function Radar({ isLoading, dragonBalls, userLocation, onSelectBall, selectedBallIndex }: RadarProps) {
-
+const RadarView = ({ isLoading, dragonBalls, userLocation, onSelectBall, selectedBallIndex, zoomDistance }: Omit<RadarProps, 'onRadarClick' | 'isMapView'> & {zoomDistance: number}) => {
   return (
-    <div
-      className="relative w-64 h-64 sm:w-80 sm:h-80 bg-zinc-900 rounded-full border-4 border-zinc-700/50 flex items-center justify-center transition-all duration-500 shadow-2xl shadow-zinc-950/50 p-2"
-      aria-label="Radar"
-    >
+    <>
       <div 
         className="relative w-full h-full rounded-full overflow-hidden" 
         style={{ background: '#185826' }}
@@ -87,11 +99,19 @@ export function Radar({ isLoading, dragonBalls, userLocation, onSelectBall, sele
         {/* Points des Dragon Balls */}
         {dragonBalls && userLocation && dragonBalls.map((ball, index) => {
           const bearing = calculateBearing(userLocation.latitude, userLocation.longitude, ball.lat, ball.lng);
-          // La distance sur le radar est fixe pour l'instant (90% du rayon)
-          const radarRadius = 90; // Pourcentage du rayon du radar
-          const x = 50 + radarRadius * 0.5 * Math.sin(bearing * Math.PI / 180);
-          const y = 50 - radarRadius * 0.5 * Math.cos(bearing * Math.PI / 180);
+          const distance = getDistance(userLocation.latitude, userLocation.longitude, ball.lat, ball.lng);
+          
+          // La distance sur le radar est proportionnelle à la distance réelle / zoom actuel
+          const radarDisplayDistance = Math.min(95, (distance / zoomDistance) * 90);
+          
+          const x = 50 + radarDisplayDistance * 0.5 * Math.sin(bearing * Math.PI / 180);
+          const y = 50 - radarDisplayDistance * 0.5 * Math.cos(bearing * Math.PI / 180);
           const isSelected = selectedBallIndex === index;
+
+          // Ne pas afficher si en dehors de la portée du zoom
+          if (distance > zoomDistance) {
+              return null;
+          }
 
           return (
              <button
@@ -102,7 +122,7 @@ export function Radar({ isLoading, dragonBalls, userLocation, onSelectBall, sele
                 top: `${y}%`,
                 transform: 'translate(-50%, -50%)',
               }}
-              onClick={() => onSelectBall(index)}
+              onClick={(e) => { e.stopPropagation(); onSelectBall(index); }}
               aria-label={`Sélectionner Dragon Ball ${index + 1}`}
             >
               <div className={cn(
@@ -131,7 +151,105 @@ export function Radar({ isLoading, dragonBalls, userLocation, onSelectBall, sele
         <div className="absolute inset-0 rounded-full border-2 border-black/50 pointer-events-none"/>
       </div>
        <div className="absolute -bottom-2 text-xs font-mono text-zinc-500 hidden sm:block">CAPSULE CORP. OS</div>
-       <div className="absolute -top-2 text-xs font-mono text-zinc-500 hidden sm:block">SECTOR SCANNING</div>
+       <div className="absolute -top-2 text-xs font-mono text-zinc-500 hidden sm:block">
+         PORTÉE: {zoomDistance < 1000 ? `${zoomDistance}m` : `${zoomDistance/1000}km`}
+       </div>
+    </>
+  )
+}
+
+const MapView = ({ userLocation, dragonBalls }: Pick<RadarProps, 'userLocation' | 'dragonBalls'>) => {
+  if (!userLocation) return <div className="text-center">En attente des coordonnées GPS...</div>;
+  
+  // Need to import L here to avoid SSR issues
+  const L = require('leaflet');
+  
+  // Custom user icon
+  const userIcon = new L.DivIcon({
+      html: `
+        <div class="relative flex items-center justify-center">
+            <div class="w-4 h-4 bg-blue-500 rounded-full shadow-[0_0_8px_#3b82f6] animate-ping"></div>
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-person-standing"><circle cx="12" cy="5" r="1"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/></svg>
+            </div>
+        </div>
+      `,
+      className: '',
+      iconSize: [24, 24],
+      iconAnchor: [12, 12]
+    });
+    
+  // Custom dragon ball icon
+  const dragonBallMapIcon = (starCount: number) => new L.DivIcon({
+        html: `
+            <div class="relative aspect-square w-8 h-8 transition-all duration-500">
+                <svg viewBox="0 0 100 100" class="w-full h-full filter drop-shadow-lg">
+                    <defs>
+                    <radialGradient id="grad-map" cx="30%" cy="30%" r="70%" fx="30%" fy="30%">
+                        <stop offset="0%" style="stop-color:hsl(45, 100%, 75%);stop-opacity:1"></stop>
+                        <stop offset="100%" style="stop-color:hsl(28, 100%, 50%);stop-opacity:1"></stop>
+                    </radialGradient>
+                    </defs>
+                    <circle cx="50" cy="50" r="48" fill="url(#grad-map)" stroke="#A04000" stroke-width="4"></circle>
+                    <text x="50" y="65" font-size="50" text-anchor="middle" fill="#E53935" font-family="Orbitron, sans-serif" font-weight="900">${starCount}</text>
+                </svg>
+            </div>
+        `,
+        className: 'bg-transparent border-0',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+    });
+
+
+  return (
+    <MapContainer center={[userLocation.latitude, userLocation.longitude]} zoom={15} style={{ height: '100%', width: '100%', borderRadius: '1rem', border: '2px solid hsl(var(--primary))' }}>
+      <TileLayer
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      />
+      
+      <Marker position={[userLocation.latitude, userLocation.longitude]} icon={userIcon}>
+        <Popup>Votre position</Popup>
+      </Marker>
+
+      {dragonBalls?.map((ball, index) => (
+        <Marker key={index} position={[ball.lat, ball.lng]} icon={dragonBallMapIcon(index + 1)}>
+          <Popup>
+            <b>Dragon Ball {index + 1} étoiles</b>
+            <br />
+            {ball.name}
+          </Popup>
+        </Marker>
+      ))}
+
+    </MapContainer>
+  );
+};
+
+
+export function Radar({ isLoading, dragonBalls, userLocation, onSelectBall, selectedBallIndex, onRadarClick, zoomDistance, isMapView }: RadarProps) {
+  return (
+    <div
+      className={cn(
+        "relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center transition-all duration-500",
+        !isMapView && "bg-zinc-900 rounded-full border-4 border-zinc-700/50 shadow-2xl shadow-zinc-950/50 p-2 cursor-pointer",
+        isMapView && "w-full max-w-2xl h-96"
+        )}
+      aria-label="Radar"
+      onClick={!isMapView ? onRadarClick : undefined}
+    >
+      {isMapView ? (
+        <MapView userLocation={userLocation} dragonBalls={dragonBalls} />
+      ) : (
+        <RadarView 
+          isLoading={isLoading}
+          dragonBalls={dragonBalls}
+          userLocation={userLocation}
+          onSelectBall={onSelectBall}
+          selectedBallIndex={selectedBallIndex}
+          zoomDistance={zoomDistance}
+        />
+      )}
     </div>
   );
 }

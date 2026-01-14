@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition, useEffect } from 'react';
+import { useState, useTransition, useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,13 @@ type GeolocationCoords = {
   longitude: number;
 };
 
+const zoomLevelsConfig: Record<string, number[]> = {
+  '1': [500, 200, 50],
+  '10': [5000, 1000, 200],
+  '100': [50000, 10000, 1000],
+  '1000': [500000, 100000, 10000],
+};
+
 export default function CapsuleOS() {
   const [stats] = useState<PlayerStats>({ race: 'Terrien', collectRadius: 50 });
   const [satelliteRange, setSatelliteRange] = useState<string>('10');
@@ -32,10 +39,16 @@ export default function CapsuleOS() {
   const [userLocation, setUserLocation] = useState<GeolocationCoords | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [selectedBallIndex, setSelectedBallIndex] = useState<number | null>(null);
+  const [zoomLevel, setZoomLevel] = useState(0); // 0, 1, 2 pour les portées, 3 pour la carte
 
 
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+  
+  const zoomDistances = useMemo(() => zoomLevelsConfig[satelliteRange], [satelliteRange]);
+  const isMapView = zoomLevel === zoomDistances.length;
+  const currentZoomDistance = isMapView ? 0 : zoomDistances[zoomLevel];
+
 
   useEffect(() => {
     // Demander la position de l'utilisateur au chargement
@@ -97,6 +110,7 @@ export default function CapsuleOS() {
           setDragonBalls(locations);
           setCollectedBalls(Array(7).fill(false)); // Réinitialiser l'inventaire
           setSelectedBallIndex(null); // Déselectionner la boule
+          setZoomLevel(0); // Réinitialiser le zoom
           toast({
             title: 'Scan terminé !',
             description: '7 Dragon Balls ont été dispersées. Bonne chance !',
@@ -115,16 +129,24 @@ export default function CapsuleOS() {
     });
   };
   
+  const handleRadarClick = () => {
+    if (dragonBalls) {
+        setZoomLevel((prev) => (prev + 1) % (zoomDistances.length + 1));
+    }
+  };
+  
   const resetGame = () => {
     setIsShenronSanctuaryOpen(false);
     setDragonBalls(null);
     setCollectedBalls(Array(7).fill(false));
     setSelectedBallIndex(null);
+    setZoomLevel(0);
     toast({ title: 'Le jeu a été réinitialisé.' });
   };
 
   const handleRangeChange = (newRange: string) => {
     setSatelliteRange(newRange);
+    setZoomLevel(0);
   };
   
   const handleSelectBall = (index: number | null) => {
@@ -161,6 +183,9 @@ export default function CapsuleOS() {
               userLocation={userLocation}
               onSelectBall={handleSelectBall}
               selectedBallIndex={selectedBallIndex}
+              onRadarClick={handleRadarClick}
+              zoomDistance={currentZoomDistance}
+              isMapView={isMapView}
             />
             {selectedBall && selectedBallIndex !== null && (
               <DragonBallInfo
@@ -185,6 +210,8 @@ export default function CapsuleOS() {
           onScan={handleSearch}
           isScanning={isPending}
           collectRadius={stats.collectRadius}
+          zoomLevel={zoomLevel}
+          isMapView={isMapView}
         />
       </div>
 
