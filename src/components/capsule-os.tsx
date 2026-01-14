@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,71 +8,146 @@ import { Inventory } from './inventory';
 import { ShenronSanctuary } from './shenron-sanctuary';
 import { ControlPanel } from './control-panel';
 import { Radar } from './radar';
+import { findDragonBalls } from '@/app/actions';
 import { DragonBallPlacementOutput } from '@/ai/flows/dragon-ball-placement';
-
 
 type PlayerStats = {
   race: string;
   collectRadius: number;
 };
 
+type GeolocationCoords = {
+  latitude: number;
+  longitude: number;
+};
+
 export default function CapsuleOS() {
   const [stats] = useState<PlayerStats>({ race: 'Terrien', collectRadius: 50 });
   const [satelliteRange, setSatelliteRange] = useState<string>('10');
+  const [dragonBalls, setDragonBalls] = useState<DragonBallPlacementOutput | null>(null);
+  const [collectedBalls, setCollectedBalls] = useState(Array(7).fill(false));
   const [isShenronSanctuaryOpen, setIsShenronSanctuaryOpen] = useState(false);
+  const [userLocation, setUserLocation] = useState<GeolocationCoords | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
-  
-  // La logique des Dragon Balls est désactivée pour l'instant
-  const [dragonBalls] = useState<DragonBallPlacementOutput | null>(null);
 
-  // L'inventaire est statique pour l'instant
-  const collectedBalls = Array(7).fill(false);
+  useEffect(() => {
+    // Demander la position de l'utilisateur au chargement
+    if ('geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation(position.coords);
+          setLocationError(null);
+        },
+        (error) => {
+          console.error("Erreur de géolocalisation:", error);
+          setLocationError('Accès à la localisation refusé. Utilisation d\'une position par défaut.');
+          // Position par défaut (Paris, France) si l'utilisateur refuse
+          setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+          toast({
+            variant: "destructive",
+            title: "Erreur de localisation",
+            description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
+          });
+        }
+      );
+    } else {
+      setLocationError('La géolocalisation n\'est pas supportée par votre navigateur.');
+      setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+      toast({
+            variant: "destructive",
+            title: "Erreur de compatibilité",
+            description: "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
+          });
+    }
+  }, [toast]);
+
+
   const allBallsCollected = collectedBalls.every(Boolean);
 
   const handleSearch = () => {
+    if (!userLocation) {
+        toast({
+            variant: 'destructive',
+            title: 'Localisation introuvable',
+            description: 'Veuillez autoriser la géolocalisation pour lancer un scan.',
+        });
+        return;
+    }
+
     toast({
-      title: "Scan désactivé",
-      description: "La fonctionnalité de balayage est en cours de reconstruction.",
+      title: 'Scan en cours...',
+      description: `Recherche des Dragon Balls dans un rayon de ${satelliteRange} km.`,
+    });
+
+    startTransition(async () => {
+      try {
+        const locations = await findDragonBalls({
+          center: { lat: userLocation.latitude, lng: userLocation.longitude },
+          radiusKm: parseInt(satelliteRange, 10),
+        });
+
+        if (locations && locations.length === 7) {
+          setDragonBalls(locations);
+          setCollectedBalls(Array(7).fill(false)); // Réinitialiser l'inventaire
+          toast({
+            title: 'Scan terminé !',
+            description: '7 Dragon Balls ont été dispersées. Bonne chance !',
+          });
+        } else {
+          throw new Error('Les données reçues sont incomplètes.');
+        }
+      } catch (error) {
+        console.error(error);
+        toast({
+          variant: 'destructive',
+          title: 'Erreur IA',
+          description: error instanceof Error ? error.message : "Impossible de placer les Dragon Balls. L'IA est peut-être indisponible.",
+        });
+      }
     });
   };
-
+  
   const resetGame = () => {
     setIsShenronSanctuaryOpen(false);
-    toast({ title: "Le jeu a été réinitialisé."});
-  }
-  
+    setDragonBalls(null);
+    setCollectedBalls(Array(7).fill(false));
+    toast({ title: 'Le jeu a été réinitialisé.' });
+  };
+
   const handleRangeChange = (newRange: string) => {
     setSatelliteRange(newRange);
-  }
+  };
 
   return (
     <>
       <Card className="w-full max-w-4xl bg-background/20 backdrop-blur-sm border-accent/20 text-foreground overflow-hidden shadow-2xl shadow-primary/10 mt-20">
         <CardContent className="flex flex-col items-center gap-8 p-4 sm:p-8 pt-8">
           <Inventory collectedBalls={collectedBalls} />
-          
+
           <div className="flex flex-col items-center gap-4 w-full">
-             <Radar 
+            <Radar
               isLoading={isPending}
             />
           </div>
-          
+
           {allBallsCollected && (
-             <Button onClick={() => setIsShenronSanctuaryOpen(true)} size="lg" className="mt-4 animate-bounce">
-                Appeler Shenron
-             </Button>
+            <Button onClick={() => setIsShenronSanctuaryOpen(true)} size="lg" className="mt-4 animate-bounce">
+              Appeler Shenron
+            </Button>
           )}
         </CardContent>
       </Card>
       <div className="w-full max-w-4xl mt-4">
         <ControlPanel
-            satelliteRange={satelliteRange}
-            onRangeChange={handleRangeChange}
-            onScan={handleSearch}
-            isScanning={isPending}
-            collectRadius={stats.collectRadius}
-          />
+          satelliteRange={satelliteRange}
+          onRangeChange={handleRangeChange}
+          onScan={handleSearch}
+          isScanning={isPending}
+          collectRadius={stats.collectRadius}
+        />
       </div>
 
       <ShenronSanctuary isOpen={isShenronSanctuaryOpen} onClose={resetGame} />
