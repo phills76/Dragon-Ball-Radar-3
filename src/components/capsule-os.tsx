@@ -39,7 +39,7 @@ export default function CapsuleOS() {
   const [userLocation, setUserLocation] = useState<GeolocationCoords | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [selectedBallIndex, setSelectedBallIndex] = useState<number | null>(null);
-  const [zoomLevel, setZoomLevel] = useState(0); // 0 = vue initiale, 1, 2, 3... sont les zooms
+  const [zoomLevel, setZoomLevel] = useState(0);
 
 
   const [isPending, startTransition] = useTransition();
@@ -47,11 +47,11 @@ export default function CapsuleOS() {
   
   const zoomDistances = useMemo(() => zoomLevelsConfig[satelliteRange], [satelliteRange]);
   const isMapView = zoomLevel === zoomDistances.length;
+  // La vue initiale (zoomLevel 0) correspond à la portée max du satellite. Les clics augmentent le niveau.
   const currentZoomDistance = zoomDistances[zoomLevel];
 
 
   useEffect(() => {
-    // Demander la position de l'utilisateur au chargement
     if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -61,7 +61,6 @@ export default function CapsuleOS() {
         (error) => {
           console.error("Erreur de géolocalisation:", error);
           setLocationError('Accès à la localisation refusé. Utilisation d\'une position par défaut.');
-          // Position par défaut (Paris, France) si l'utilisateur refuse
           setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
           toast({
             variant: "destructive",
@@ -108,9 +107,9 @@ export default function CapsuleOS() {
 
         if (locations && locations.length === 7) {
           setDragonBalls(locations);
-          setCollectedBalls(Array(7).fill(false)); // Réinitialiser l'inventaire
-          setSelectedBallIndex(null); // Déselectionner la boule
-          setZoomLevel(0); // Réinitialiser le zoom au niveau initial (vue d'ensemble)
+          setCollectedBalls(Array(7).fill(false)); 
+          setSelectedBallIndex(null); 
+          setZoomLevel(0); // Réinitialiser le zoom au niveau 0 (vue d'ensemble)
           toast({
             title: 'Scan terminé !',
             description: '7 Dragon Balls ont été dispersées. Bonne chance !',
@@ -131,7 +130,9 @@ export default function CapsuleOS() {
   
   const handleRadarClick = () => {
     if (dragonBalls) {
-        setZoomLevel((prev) => (prev + 1) % zoomDistances.length);
+        // Le zoom augmente, jusqu'à atteindre le niveau de la carte (longueur du tableau)
+        // L'opérateur modulo % permet de revenir à 0 si on clique depuis la carte
+        setZoomLevel((prev) => (prev + 1) % (zoomDistances.length + 1));
     }
   };
   
@@ -146,12 +147,13 @@ export default function CapsuleOS() {
 
   const handleRangeChange = (newRange: string) => {
     setSatelliteRange(newRange);
-    setZoomLevel(0);
+    setZoomLevel(0); // Réinitialiser le zoom à chaque changement de portée
+    setDragonBalls(null); // On efface les anciennes dragon balls
   };
   
   const handleSelectBall = (index: number | null) => {
     if (selectedBallIndex === index) {
-      setSelectedBallIndex(null); // Déselectionne si on clique sur la même
+      setSelectedBallIndex(null);
     } else {
       setSelectedBallIndex(index);
     }
@@ -187,7 +189,7 @@ export default function CapsuleOS() {
               zoomDistance={currentZoomDistance}
               isMapView={isMapView}
             />
-            {selectedBall && selectedBallIndex !== null && (
+            {selectedBall && selectedBallIndex !== null && !isMapView && (
               <DragonBallInfo
                 ballNumber={selectedBallIndex + 1}
                 locationName={selectedBall.name}
@@ -220,3 +222,5 @@ export default function CapsuleOS() {
     </>
   );
 }
+
+    
