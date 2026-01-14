@@ -1,12 +1,34 @@
 'use client';
 
 import { cn } from "@/lib/utils";
+import { DragonBallIcon } from "./dragon-ball-icon";
+import { DragonBallPlacementOutput } from "@/ai/flows/dragon-ball-placement";
 
 interface RadarProps {
   isLoading: boolean;
+  dragonBalls: DragonBallPlacementOutput | null;
+  userLocation: { latitude: number; longitude: number } | null;
 }
 
-export function Radar({ isLoading }: RadarProps) {
+// Calcule l'angle (azimut) entre deux points GPS en degrés
+function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const toRadians = (deg: number) => deg * (Math.PI / 180);
+  const lat1Rad = toRadians(lat1);
+  const lon1Rad = toRadians(lon1);
+  const lat2Rad = toRadians(lat2);
+  const lon2Rad = toRadians(lon2);
+
+  const deltaLon = lon2Rad - lon1Rad;
+
+  const y = Math.sin(deltaLon) * Math.cos(lat2Rad);
+  const x = Math.cos(lat1Rad) * Math.sin(lat2Rad) - Math.sin(lat1Rad) * Math.cos(lat2Rad) * Math.cos(deltaLon);
+  
+  let brng = Math.atan2(y, x);
+  brng = (brng * 180) / Math.PI; // Convertir en degrés
+  return (brng + 360) % 360; // Normaliser entre 0 et 360
+}
+
+export function Radar({ isLoading, dragonBalls, userLocation }: RadarProps) {
 
   return (
     <div
@@ -17,6 +39,7 @@ export function Radar({ isLoading }: RadarProps) {
         className="relative w-full h-full rounded-full overflow-hidden" 
         style={{ background: '#185826' }}
       >
+        {/* Grille statique */}
         <svg className="absolute inset-0 w-full h-full" fill="none">
             <defs>
             <clipPath id="circle-clip">
@@ -35,6 +58,8 @@ export function Radar({ isLoading }: RadarProps) {
             })}
             </g>
         </svg>
+
+        {/* Cercles concentriques */}
         {[1, 2, 3].map((r) => (
             <div
             key={r}
@@ -46,15 +71,44 @@ export function Radar({ isLoading }: RadarProps) {
             />
         ))}
         
+        {/* Scanner rotatif */}
         <div className={cn("absolute top-0 left-0 w-full h-full", isLoading ? "animate-[spin_1s_linear_infinite]" : "animate-[spin_4s_linear_infinite]")}>
            <div className="absolute top-0 left-1/2 w-1/2 h-1/2 bg-gradient-to-bl from-green-400/50 via-green-400/20 to-transparent" style={{ transformOrigin: 'bottom left' }} />
         </div>
         
+        {/* Point central (votre position) */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
             <div className="w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_hsl(var(--primary))] animate-[ping_1.5s_ease-out_infinite]" />
             <div className="absolute top-0 left-0 w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_hsl(var(--primary))]" />
         </div>
+
+        {/* Points des Dragon Balls */}
+        {dragonBalls && userLocation && dragonBalls.map((ball, index) => {
+          const bearing = calculateBearing(userLocation.latitude, userLocation.longitude, ball.lat, ball.lng);
+          // La distance sur le radar est fixe pour l'instant (90% du rayon)
+          const radarRadius = 90; // Pourcentage du rayon du radar
+          const x = 50 + radarRadius * 0.5 * Math.sin(bearing * Math.PI / 180);
+          const y = 50 - radarRadius * 0.5 * Math.cos(bearing * Math.PI / 180);
+
+          return (
+             <div
+              key={index}
+              className="absolute w-4 h-4"
+              style={{
+                left: `${x}%`,
+                top: `${y}%`,
+                transform: 'translate(-50%, -50%)',
+              }}
+            >
+              <div className="relative flex items-center justify-center w-full h-full">
+                <div className="absolute w-3 h-3 bg-primary rounded-full animate-ping opacity-75"></div>
+                <DragonBallIcon starCount={index + 1} isCollected={true} className="w-4 h-4 absolute" />
+              </div>
+            </div>
+          );
+        })}
         
+        {/* Ombres et bordures finales */}
         <div className="absolute inset-0 rounded-full shadow-[inset_0_0_20px_10px_rgba(0,0,0,0.5)] pointer-events-none" />
         <div className="absolute inset-0 rounded-full border-2 border-black/50 pointer-events-none"/>
       </div>

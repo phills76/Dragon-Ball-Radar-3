@@ -130,6 +130,8 @@ export default function CapsuleOS() {
           <div className="flex flex-col items-center gap-4 w-full">
             <Radar
               isLoading={isPending}
+              dragonBalls={dragonBalls}
+              userLocation={userLocation}
             />
           </div>
 
