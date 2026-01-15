@@ -1,6 +1,7 @@
 'use server';
 
-import { DragonBallPlacementOutput, DragonBallPlacementInput, dragonBallPlacement } from "@/ai/flows/dragon-ball-placement";
+import type { DragonBallPlacementOutput, DragonBallPlacementInput } from "@/ai/flows/dragon-ball-placement";
+import { dragonBallPlacement } from "@/ai/flows/dragon-ball-placement";
 
 /**
  * Appelle le flow d'IA pour trouver et placer les Dragon Balls.
