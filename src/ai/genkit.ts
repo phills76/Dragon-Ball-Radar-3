@@ -9,5 +9,5 @@ export const ai = genkit({
       apiKey: process.env.GEMINI_API_KEY,
     }),
   ],
-  model: 'gemini-pro',
+  model: googleAI.model('gemini-pro'),
 });
