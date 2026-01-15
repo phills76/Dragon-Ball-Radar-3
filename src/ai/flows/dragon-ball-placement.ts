@@ -6,7 +6,7 @@
 import { ai } from '@/ai/genkit';
 import {
   DragonBallPlacementInputSchema,
-  DragonBallPlacementOutputSchema,
+  DragonBallPlacementResultSchema,
   type DragonBallPlacementInput,
   type DragonBallPlacementOutput,
 } from '@/ai/types';
@@ -15,7 +15,7 @@ import {
 const placementPrompt = ai.definePrompt({
   name: 'dragonBallPlacementPrompt',
   input: { schema: DragonBallPlacementInputSchema },
-  output: { schema: DragonBallPlacementOutputSchema },
+  output: { schema: DragonBallPlacementResultSchema },
   prompt: `
     Tu es un organisateur de jeu divin pour l'univers Dragon Ball.
     Ta mission est de cacher 7 Dragon Balls pour une chasse au trésor dans le monde réel.
@@ -26,7 +26,7 @@ const placementPrompt = ai.definePrompt({
     3.  CHOISIS UNIQUEMENT DES LIEUX PUBLICS ET FACILEMENT ACCESSIBLES. Exemples: parcs, places, monuments, musées, gares, etc.
     4.  ÉVITE ABSOLUMENT : les propriétés privées, les zones dangereuses (autoroutes, voies ferrées), et toute étendue d'eau (rivières, lacs, mers, océans).
     5.  Varie les emplacements, ne les mets pas tous au même endroit.
-    6.  Fournis une réponse structurée en JSON, contenant une liste de 7 objets, chacun avec "name", "lat" et "lng".
+    6.  Fournis une réponse structurée en JSON, contenant un objet avec une clé "locations" qui est une liste de 7 objets, chacun avec "name", "lat" et "lng".
   `,
 });
 
@@ -35,11 +35,11 @@ const dragonBallPlacementFlow = ai.defineFlow(
   {
     name: 'dragonBallPlacementFlow',
     inputSchema: DragonBallPlacementInputSchema,
-    outputSchema: DragonBallPlacementOutputSchema,
+    outputSchema: DragonBallPlacementResultSchema,
   },
   async (input) => {
     const { output } = await placementPrompt(input);
-    if (!output || output.length !== 7) {
+    if (!output || !output.locations || output.locations.length !== 7) {
       throw new Error('Génération des emplacements de Dragon Ball a échoué.');
     }
     return output;
@@ -50,5 +50,6 @@ const dragonBallPlacementFlow = ai.defineFlow(
 export async function dragonBallPlacement(
   input: DragonBallPlacementInput
 ): Promise<DragonBallPlacementOutput> {
-  return await dragonBallPlacementFlow(input);
+  const result = await dragonBallPlacementFlow(input);
+  return result.locations;
 }

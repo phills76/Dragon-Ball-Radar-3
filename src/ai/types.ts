@@ -32,7 +32,14 @@ export const DragonBallLocationSchema = z.object({
   lng: z.number().describe('La longitude exacte du lieu.'),
 });
 
-// Schéma de sortie pour l'ensemble des Dragon Balls
+// Schéma pour l'objet de résultat contenant le tableau des emplacements
+export const DragonBallPlacementResultSchema = z.object({
+  locations: z
+    .array(DragonBallLocationSchema)
+    .describe('Une liste de 7 emplacements de Dragon Ball.'),
+});
+
+// Schéma de sortie pour l'ensemble des Dragon Balls (le tableau lui-même)
 export const DragonBallPlacementOutputSchema = z.array(DragonBallLocationSchema);
 export type DragonBallPlacementOutput = z.infer<
   typeof DragonBallPlacementOutputSchema
