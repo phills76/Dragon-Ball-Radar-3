@@ -1,3 +1,4 @@
+
 'use client';
 
 import { cn } from "@/lib/utils";
@@ -189,4 +190,3 @@ export function Radar({ isLoading, dragonBalls, userLocation, onSelectBall, sele
     </div>
   );
 }
-    

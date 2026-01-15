@@ -6,10 +6,10 @@
 
 import {ai} from '@/ai/genkit';
 import {
-  DragonBallPlacementInput,
   DragonBallPlacementInputSchema,
-  DragonBallPlacementOutput,
   DragonBallPlacementOutputSchema,
+  type DragonBallPlacementInput,
+  type DragonBallPlacementOutput,
 } from '@/ai/types';
 
 // The prompt for the AI to return a raw JSON string

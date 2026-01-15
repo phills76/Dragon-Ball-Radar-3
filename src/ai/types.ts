@@ -1,4 +1,5 @@
-import {z} from 'zod';
+
+import { z } from 'zod';
 
 // Input schema for Dragon Ball placement
 export const DragonBallPlacementInputSchema = z.object({

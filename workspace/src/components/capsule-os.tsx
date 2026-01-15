@@ -1,0 +1,225 @@
+
+'use client';
+
+import { useState, useTransition, useEffect, useMemo } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Inventory } from './inventory';
+import { ShenronSanctuary } from './shenron-sanctuary';
+import { ControlPanel } from './control-panel';
+import { Radar } from './radar';
+import { findDragonBalls } from '@/app/actions';
+import type { DragonBallPlacementOutput } from '@/ai/flows/dragon-ball-placement';
+import { DragonBallInfo } from './dragon-ball-info';
+import { getDistance } from '@/lib/geolocation';
+
+type PlayerStats = {
+  race: string;
+  collectRadius: number;
+};
+
+type GeolocationCoords = {
+  latitude: number;
+  longitude: number;
+};
+
+const zoomLevelsConfig: Record<string, number[]> = {
+  '1': [1000, 500, 200, 50],
+  '10': [10000, 5000, 1000, 200],
+  '100': [100000, 50000, 10000, 1000],
+  '1000': [1000000, 500000, 100000, 10000],
+};
+
+export default function CapsuleOS() {
+  const [stats] = useState<PlayerStats>({ race: 'Terrien', collectRadius: 50 });
+  const [satelliteRange, setSatelliteRange] = useState<string>('10');
+  const [dragonBalls, setDragonBalls] = useState<DragonBallPlacementOutput | null>(null);
+  const [collectedBalls, setCollectedBalls] = useState(Array(7).fill(false));
+  const [isShenronSanctuaryOpen, setIsShenronSanctuaryOpen] = useState(false);
+  const [userLocation, setUserLocation] = useState<GeolocationCoords | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [selectedBallIndex, setSelectedBallIndex] = useState<number | null>(null);
+  const [zoomLevel, setZoomLevel] = useState(0);
+
+
+  const [isPending, startTransition] = useTransition();
+  const { toast } = useToast();
+  
+  const zoomDistances = useMemo(() => zoomLevelsConfig[satelliteRange], [satelliteRange]);
+  const isMapView = zoomLevel === zoomDistances.length;
+  // La vue initiale (zoomLevel 0) correspond à la portée max du satellite. Les clics augmentent le niveau.
+  const currentZoomDistance = zoomDistances[zoomLevel];
+
+
+  useEffect(() => {
+    if ('geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation(position.coords);
+          setLocationError(null);
+        },
+        (error) => {
+          console.error("Erreur de géolocalisation:", error);
+          setLocationError('Accès à la localisation refusé. Utilisation d\'une position par défaut.');
+          setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+          toast({
+            variant: "destructive",
+            title: "Erreur de localisation",
+            description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
+          });
+        }
+      );
+    } else {
+      setLocationError('La géolocalisation n\'est pas supportée par votre navigateur.');
+      setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+      toast({
+            variant: "destructive",
+            title: "Erreur de compatibilité",
+            description: "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
+          });
+    }
+  }, [toast]);
+
+
+  const allBallsCollected = collectedBalls.every(Boolean);
+
+  const handleSearch = () => {
+    if (!userLocation) {
+        toast({
+            variant: 'destructive',
+            title: 'Localisation introuvable',
+            description: 'Veuillez autoriser la géolocalisation pour lancer un scan.',
+        });
+        return;
+    }
+
+    toast({
+      title: 'Scan en cours...',
+      description: `Recherche des Dragon Balls dans un rayon de ${satelliteRange} km.`,
+    });
+
+    startTransition(async () => {
+      try {
+        const locations = await findDragonBalls({
+          center: { lat: userLocation.latitude, lng: userLocation.longitude },
+          radiusKm: parseInt(satelliteRange, 10),
+        });
+
+        if (locations && locations.length === 7) {
+          setDragonBalls(locations);
+          setCollectedBalls(Array(7).fill(false)); 
+          setSelectedBallIndex(null); 
+          setZoomLevel(0); // Réinitialiser le zoom au niveau 0 (vue d'ensemble)
+          toast({
+            title: 'Scan terminé !',
+            description: '7 Dragon Balls ont été dispersées. Bonne chance !',
+          });
+        } else {
+          throw new Error('Les données reçues sont incomplètes.');
+        }
+      } catch (error) {
+        console.error(error);
+        toast({
+          variant: 'destructive',
+          title: 'Erreur IA',
+          description: error instanceof Error ? error.message : "Impossible de placer les Dragon Balls. L'IA est peut-être indisponible.",
+        });
+      }
+    });
+  };
+  
+  const handleRadarClick = () => {
+    if (dragonBalls) {
+        // Le zoom augmente, jusqu'à atteindre le niveau de la carte (longueur du tableau)
+        // L'opérateur modulo % permet de revenir à 0 si on clique depuis la carte
+        setZoomLevel((prev) => (prev + 1) % (zoomDistances.length + 1));
+    }
+  };
+  
+  const resetGame = () => {
+    setIsShenronSanctuaryOpen(false);
+    setDragonBalls(null);
+    setCollectedBalls(Array(7).fill(false));
+    setSelectedBallIndex(null);
+    setZoomLevel(0);
+    toast({ title: 'Le jeu a été réinitialisé.' });
+  };
+
+  const handleRangeChange = (newRange: string) => {
+    setSatelliteRange(newRange);
+    setZoomLevel(0); // Réinitialiser le zoom à chaque changement de portée
+    setDragonBalls(null); // On efface les anciennes dragon balls
+  };
+  
+  const handleSelectBall = (index: number | null) => {
+    if (selectedBallIndex === index) {
+      setSelectedBallIndex(null);
+    } else {
+      setSelectedBallIndex(index);
+    }
+  };
+
+  const selectedBall =
+    selectedBallIndex !== null && dragonBalls ? dragonBalls[selectedBallIndex] : null;
+
+  const distanceToBall =
+    selectedBall && userLocation
+      ? getDistance(
+          userLocation.latitude,
+          userLocation.longitude,
+          selectedBall.lat,
+          selectedBall.lng
+        )
+      : null;
+
+  return (
+    <>
+      <Card className="w-full max-w-4xl bg-background/20 backdrop-blur-sm border-accent/20 text-foreground overflow-hidden shadow-2xl shadow-primary/10 mt-20">
+        <CardContent className="flex flex-col items-center gap-8 p-4 sm:p-8 pt-8">
+          <Inventory collectedBalls={collectedBalls} />
+
+          <div className="flex flex-col items-center gap-4 w-full">
+            <Radar
+              isLoading={isPending}
+              dragonBalls={dragonBalls}
+              userLocation={userLocation}
+              onSelectBall={handleSelectBall}
+              selectedBallIndex={selectedBallIndex}
+              onRadarClick={handleRadarClick}
+              zoomDistance={currentZoomDistance}
+              isMapView={isMapView}
+            />
+            {selectedBall && selectedBallIndex !== null && !isMapView && (
+              <DragonBallInfo
+                ballNumber={selectedBallIndex + 1}
+                locationName={selectedBall.name}
+                distance={distanceToBall}
+              />
+            )}
+          </div>
+
+          {allBallsCollected && (
+            <Button onClick={() => setIsShenronSanctuaryOpen(true)} size="lg" className="mt-4 animate-bounce">
+              Appeler Shenron
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+      <div className="w-full max-w-4xl mt-4">
+        <ControlPanel
+          satelliteRange={satelliteRange}
+          onRangeChange={handleRangeChange}
+          onScan={handleSearch}
+          isScanning={isPending}
+          collectRadius={stats.collectRadius}
+          zoomLevel={zoomLevel}
+          zoomDistance={currentZoomDistance}
+          isMapView={isMapView}
+        />
+      </div>
+
+      <ShenronSanctuary isOpen={isShenronSanctuaryOpen} onClose={resetGame} />
+    </>
+  );
+}
