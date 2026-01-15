@@ -33,13 +33,16 @@ export const DragonBallLocationSchema = z.object({
 });
 
 // Schéma pour l'objet de résultat contenant le tableau des emplacements
+// C'est ce schéma que Genkit utilisera pour valider la sortie de l'IA.
 export const DragonBallPlacementResultSchema = z.object({
   locations: z
     .array(DragonBallLocationSchema)
-    .describe('Une liste de 7 emplacements de Dragon Ball.'),
+    .length(7)
+    .describe('Une liste d\'exactement 7 emplacements de Dragon Ball.'),
 });
 
 // Schéma de sortie pour l'ensemble des Dragon Balls (le tableau lui-même)
+// C'est ce que notre fonction `dragonBallPlacement` retournera à l'application.
 export const DragonBallPlacementOutputSchema = z.array(DragonBallLocationSchema);
 export type DragonBallPlacementOutput = z.infer<
   typeof DragonBallPlacementOutputSchema

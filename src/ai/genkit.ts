@@ -7,5 +7,6 @@ export const ai = genkit({
       apiKey: process.env.GEMINI_API_KEY,
     }),
   ],
-  model: 'googleai/gemini-1.5-flash',
+  // Le nom du modèle par défaut pour les appels `ai.generate()`
+  model: 'gemini-1.5-flash',
 });

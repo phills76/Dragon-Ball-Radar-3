@@ -6,15 +6,16 @@
 import { ai } from '@/ai/genkit';
 import {
   DragonBallPlacementInputSchema,
-  DragonBallPlacementResultSchema,
+  DragonBallPlacementResultSchema, // Nous utilisons le schéma d'objet pour le prompt
   type DragonBallPlacementInput,
-  type DragonBallPlacementOutput,
+  type DragonBallPlacementOutput, // Le type de sortie final reste un tableau
 } from '@/ai/types';
 
 // Le prompt pour l'IA
 const placementPrompt = ai.definePrompt({
   name: 'dragonBallPlacementPrompt',
   input: { schema: DragonBallPlacementInputSchema },
+  // La sortie attendue est un objet avec une clé "locations"
   output: { schema: DragonBallPlacementResultSchema },
   prompt: `
     Tu es un organisateur de jeu divin pour l'univers Dragon Ball.
@@ -26,7 +27,7 @@ const placementPrompt = ai.definePrompt({
     3.  CHOISIS UNIQUEMENT DES LIEUX PUBLICS ET FACILEMENT ACCESSIBLES. Exemples: parcs, places, monuments, musées, gares, etc.
     4.  ÉVITE ABSOLUMENT : les propriétés privées, les zones dangereuses (autoroutes, voies ferrées), et toute étendue d'eau (rivières, lacs, mers, océans).
     5.  Varie les emplacements, ne les mets pas tous au même endroit.
-    6.  Fournis une réponse structurée en JSON, contenant un objet avec une clé "locations" qui est une liste de 7 objets, chacun avec "name", "lat" et "lng".
+    6.  Fournis une réponse structurée en JSON. La réponse DOIT être un objet avec une clé "locations" qui est une liste de 7 objets, chacun avec "name", "lat" et "lng".
   `,
 });
 
@@ -40,13 +41,14 @@ const dragonBallPlacementFlow = ai.defineFlow(
   async (input) => {
     const { output } = await placementPrompt(input);
     if (!output || !output.locations || output.locations.length !== 7) {
-      throw new Error('Génération des emplacements de Dragon Ball a échoué.');
+      throw new Error('Génération des emplacements de Dragon Ball a échoué car la réponse de l\'IA était mal formée.');
     }
     return output;
   }
 );
 
 // Fonction exportée pour être appelée par les actions serveur
+// Elle appelle le flow et retourne uniquement le tableau des emplacements.
 export async function dragonBallPlacement(
   input: DragonBallPlacementInput
 ): Promise<DragonBallPlacementOutput> {
