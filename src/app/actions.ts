@@ -1,6 +1,6 @@
 'use server';
 
-import type { DragonBallPlacementOutput, DragonBallPlacementInput } from "@/ai/flows/dragon-ball-placement";
+import type { DragonBallPlacementOutput, DragonBallPlacementInput } from "@/ai/types";
 import { dragonBallPlacement } from "@/ai/flows/dragon-ball-placement";
 
 /**

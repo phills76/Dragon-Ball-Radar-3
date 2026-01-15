@@ -9,7 +9,7 @@ import { ShenronSanctuary } from './shenron-sanctuary';
 import { ControlPanel } from './control-panel';
 import { Radar } from './radar';
 import { findDragonBalls } from '@/app/actions';
-import { DragonBallPlacementOutput } from '@/ai/flows/dragon-ball-placement';
+import type { DragonBallPlacementOutput } from '@/ai/types';
 import { DragonBallInfo } from './dragon-ball-info';
 import { getDistance } from '@/lib/geolocation';
 

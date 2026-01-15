@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { DragonBallIcon } from "./dragon-ball-icon";
-import { DragonBallPlacementOutput } from "@/ai/flows/dragon-ball-placement";
+import type { DragonBallPlacementOutput } from "@/ai/types";
 import { getDistance } from "@/lib/geolocation";
 import dynamic from 'next/dynamic';
 import 'leaflet/dist/leaflet.css';
