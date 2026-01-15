@@ -52,24 +52,37 @@ export default function CapsuleOS() {
   // Set up geolocation tracking
   useEffect(() => {
     let watchId: number | null = null;
+
+    const handleLocationSuccess = (position: GeolocationPosition) => {
+      setUserLocation(position.coords);
+      setLocationError(null);
+    };
+
+    const handleLocationError = (error: GeolocationPositionError) => {
+      let message = "Une erreur de géolocalisation est survenue.";
+      if (error.code === error.PERMISSION_DENIED) {
+        message = "Accès à la localisation refusé.";
+        console.log("Geolocation permission denied by user."); // Use console.log for non-critical info
+      } else {
+         console.error("Geolocation error:", error.message); // Log other errors as actual errors
+      }
+      
+      setLocationError(message);
+
+      if (!userLocation) {
+        setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+        toast({
+          variant: "destructive",
+          title: "Erreur de localisation",
+          description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
+        });
+      }
+    };
+    
     if (navigator.geolocation) {
       watchId = navigator.geolocation.watchPosition(
-        (position) => {
-          setUserLocation(position.coords);
-          setLocationError(null);
-        },
-        (error) => {
-          console.error("Erreur de géolocalisation:", error);
-          setLocationError('Accès à la localisation refusé.');
-           if (!userLocation) { // Set default only if no location is set
-            setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
-            toast({
-              variant: "destructive",
-              title: "Erreur de localisation",
-              description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
-            });
-          }
-        },
+        handleLocationSuccess,
+        handleLocationError,
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     } else {
@@ -83,6 +96,7 @@ export default function CapsuleOS() {
         });
       }
     }
+
     return () => {
       if (watchId) {
         navigator.geolocation.clearWatch(watchId);
