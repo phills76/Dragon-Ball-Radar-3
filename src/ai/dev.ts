@@ -1,4 +1,5 @@
 import { config } from 'dotenv';
 config();
 
-import '@/ai/flows/dragon-ball-placement.ts';
+// Ne pas importer de flows ici pour éviter les conflits avec le build Next.js
+// Ce fichier est destiné au débogage avec l'UI de Genkit.
