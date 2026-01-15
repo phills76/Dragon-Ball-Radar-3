@@ -10,5 +10,7 @@ export const ai = genkit({
       apiKey: process.env.GEMINI_API_KEY,
     }),
   ],
+  // Use the googleAI helper to reference the model.
+  // This ensures Genkit knows which plugin provides the model.
   model: googleAI.model('gemini-pro'),
 });
