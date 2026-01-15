@@ -20,10 +20,17 @@ export async function findDragonBalls(
     console.log('Locations found:', locations);
     return locations;
   } catch (error) {
-    console.error('Error while searching for Dragon Balls:', error);
+    console.error('Detailed error in findDragonBalls:', error);
+    
+    let detailedMessage = 'An unknown error occurred while calling the AI.';
     if (error instanceof Error) {
-      throw new Error(`AI Error: ${error.message}`);
+        detailedMessage = error.message;
     }
-    throw new Error('An unknown error occurred while calling the AI.');
+
+    if (detailedMessage.includes("404 Not Found") || detailedMessage.includes("API key not valid")) {
+        throw new Error(`AI Config Error: ${detailedMessage}. Please check that the Gemini API is enabled in your Google Cloud project and that your API key is correct and has no restrictions.`);
+    }
+
+    throw new Error(`AI Error: ${detailedMessage}`);
   }
 }

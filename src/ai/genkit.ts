@@ -2,16 +2,16 @@
 import {genkit} from 'genkit';
 import {googleAI} from '@genkit-ai/google-genai';
 
-// This is the most robust way to configure Genkit.
-// It specifies the plugin and a specific model to avoid ambiguity.
+// Réinitialisation à la configuration la plus simple et la plus stable.
+// Le problème '404 Not Found' est probablement externe (configuration de l'API Key ou du projet Google Cloud).
+// Modèles à essayer si 'gemini-1.5-flash-latest' ne fonctionne pas après vérification de la config Cloud :
+// - gemini-1.0-pro
+// - gemini-pro
 export const ai = genkit({
   plugins: [
     googleAI({
       apiKey: process.env.GEMINI_API_KEY,
-      apiVersion: 'v1', // Forcing the stable v1 API
     }),
   ],
-  // Use the googleAI helper to reference the model.
-  // This ensures Genkit knows which plugin provides the model.
   model: googleAI.model('gemini-1.5-flash-latest'),
 });
