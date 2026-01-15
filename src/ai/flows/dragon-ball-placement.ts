@@ -1,6 +1,7 @@
 /**
  * @fileOverview Ce flow utilise l'IA pour placer les 7 Dragon Balls dans des lieux publics et accessibles.
  */
+'use server';
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
@@ -12,7 +13,7 @@ const PointSchema = z.object({
 });
 
 // Schéma d'entrée pour le placement des Dragon Balls
-export const DragonBallPlacementInputSchema = z.object({
+const DragonBallPlacementInputSchema = z.object({
   center: PointSchema.describe('Le centre de la zone de recherche.'),
   radiusKm: z
     .number()
@@ -35,7 +36,7 @@ const DragonBallLocationSchema = z.object({
 });
 
 // Schéma de sortie pour l'ensemble des Dragon Balls
-export const DragonBallPlacementOutputSchema = z.array(DragonBallLocationSchema);
+const DragonBallPlacementOutputSchema = z.array(DragonBallLocationSchema);
 export type DragonBallPlacementOutput = z.infer<
   typeof DragonBallPlacementOutputSchema
 >;
