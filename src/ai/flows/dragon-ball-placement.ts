@@ -1,57 +1,48 @@
-/**
- * @fileOverview Ce flow utilise l'IA pour placer les 7 Dragon Balls dans des lieux publics et accessibles.
- */
-'use server';
 
-import { ai } from '@/ai/genkit';
+'use server';
+/**
+ * @fileOverview This flow uses AI to place 7 Dragon Balls in public and accessible locations.
+ */
+
+import {ai} from '@/ai/genkit';
 import {
   DragonBallPlacementInputSchema,
-  DragonBallPlacementResultSchema, // Nous utilisons le schéma d'objet pour le prompt
-  type DragonBallPlacementInput,
-  type DragonBallPlacementOutput, // Le type de sortie final reste un tableau
+  DragonBallPlacementOutputSchema,
 } from '@/ai/types';
 
-// Le prompt pour l'IA
-const placementPrompt = ai.definePrompt({
-  name: 'dragonBallPlacementPrompt',
-  input: { schema: DragonBallPlacementInputSchema },
-  // La sortie attendue est un objet avec une clé "locations"
-  output: { schema: DragonBallPlacementResultSchema },
-  prompt: `
-    Tu es un organisateur de jeu divin pour l'univers Dragon Ball.
-    Ta mission est de cacher 7 Dragon Balls pour une chasse au trésor dans le monde réel.
+// The prompt for the AI
+const placementPrompt = ai.definePrompt(
+  {
+    name: 'dragonBallPlacementPrompt',
+    input: {schema: DragonBallPlacementInputSchema},
+    output: {schema: DragonBallPlacementOutputSchema},
+    prompt: `
+    You are a divine game master for the Dragon Ball universe.
+    Your mission is to hide 7 Dragon Balls for a real-world treasure hunt.
 
-    Règles IMPÉRATIVES :
-    1.  Cache exactement 7 Dragon Balls.
-    2.  Les emplacements doivent se trouver dans un rayon de {{radiusKm}} km autour du point central (latitude: {{center.lat}}, longitude: {{center.lng}}).
-    3.  CHOISIS UNIQUEMENT DES LIEUX PUBLICS ET FACILEMENT ACCESSIBLES. Exemples: parcs, places, monuments, musées, gares, etc.
-    4.  ÉVITE ABSOLUMENT : les propriétés privées, les zones dangereuses (autoroutes, voies ferrées), et toute étendue d'eau (rivières, lacs, mers, océans).
-    5.  Varie les emplacements, ne les mets pas tous au même endroit.
-    6.  Fournis une réponse structurée en JSON. La réponse DOIT être un objet avec une clé "locations" qui est une liste de 7 objets, chacun avec "name", "lat" et "lng".
+    IMPERATIVE Rules:
+    1. Hide exactly 7 Dragon Balls.
+    2. The locations must be within a {{radiusKm}} km radius of the central point (latitude: {{center.lat}}, longitude: {{center.lng}}).
+    3. ONLY CHOOSE PUBLIC AND EASILY ACCESSIBLE PLACES. Examples: parks, squares, monuments, museums, train stations, etc.
+    4. ABSOLUTELY AVOID: private properties, dangerous areas (highways, railway tracks), and any body of water (rivers, lakes, seas, oceans).
+    5. Vary the locations, do not put them all in the same place.
+    6. Provide a structured response in JSON. The response MUST be a list of 7 objects, each with "name", "lat", and "lng".
   `,
-});
+  },
+);
 
-// Le flow Genkit
-const dragonBallPlacementFlow = ai.defineFlow(
+// The Genkit flow
+export const dragonBallPlacement = ai.defineFlow(
   {
     name: 'dragonBallPlacementFlow',
     inputSchema: DragonBallPlacementInputSchema,
-    outputSchema: DragonBallPlacementResultSchema,
+    outputSchema: DragonBallPlacementOutputSchema,
   },
   async (input) => {
-    const { output } = await placementPrompt(input);
-    if (!output || !output.locations || output.locations.length !== 7) {
-      throw new Error('Génération des emplacements de Dragon Ball a échoué car la réponse de l\'IA était mal formée.');
+    const {output} = await placementPrompt(input);
+    if (!output || output.length !== 7) {
+      throw new Error('Dragon Ball location generation failed because the AI response was malformed.');
     }
     return output;
   }
 );
-
-// Fonction exportée pour être appelée par les actions serveur
-// Elle appelle le flow et retourne uniquement le tableau des emplacements.
-export async function dragonBallPlacement(
-  input: DragonBallPlacementInput
-): Promise<DragonBallPlacementOutput> {
-  const result = await dragonBallPlacementFlow(input);
-  return result.locations;
-}
