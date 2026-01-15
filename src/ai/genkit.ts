@@ -8,6 +8,7 @@ export const ai = genkit({
   plugins: [
     googleAI({
       apiKey: process.env.GEMINI_API_KEY,
+      apiVersion: 'v1', // Forcing the stable v1 API
     }),
   ],
   // Use the googleAI helper to reference the model.
