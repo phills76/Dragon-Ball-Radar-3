@@ -7,7 +7,8 @@ export const ai = genkit({
       apiKey: process.env.GEMINI_API_KEY,
     }),
   ],
-  // En ne spécifiant pas de modèle par défaut, Genkit utilisera
-  // le modèle de base fourni par le plugin googleAI (gemini-pro),
-  // ce qui est plus robuste et évite les erreurs de nom de modèle.
+  // Spécifier explicitement le modèle à utiliser pour tous les appels d'IA.
+  // Utiliser la méthode `googleAI.model()` est la manière la plus robuste
+  // pour s'assurer que le bon modèle est appelé sans ambiguïté.
+  model: googleAI.model('gemini-1.5-flash-latest'),
 });
