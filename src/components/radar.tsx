@@ -9,16 +9,16 @@ import dynamic from 'next/dynamic';
 import 'leaflet/dist/leaflet.css';
 import React from 'react';
 
-// Importer dynamiquement pour éviter les problèmes de SSR avec Leaflet
+// Dynamically import to prevent SSR issues with Leaflet
 const MapContainer = dynamic(() => import('react-leaflet-v4').then(mod => mod.MapContainer), { ssr: false });
 const TileLayer = dynamic(() => import('react-leaflet-v4').then(mod => mod.TileLayer), { ssr: false });
 const Marker = dynamic(() => import('react-leaflet-v4').then(mod => mod.Marker), { ssr: false });
 const Popup = dynamic(() => import('react-leaflet-v4').then(mod => mod.Popup), { ssr: false });
 
-
 interface RadarProps {
   isLoading: boolean;
   dragonBalls: DragonBallPlacementOutput | null;
+  collectedBalls: boolean[];
   userLocation: { latitude: number; longitude: number } | null;
   onSelectBall: (index: number) => void;
   selectedBallIndex: number | null;
@@ -41,7 +41,7 @@ function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number
   return (brng + 360) % 360;
 }
 
-const RadarView = ({ isLoading, dragonBalls, userLocation, onSelectBall, selectedBallIndex, zoomDistance }: Omit<RadarProps, 'onRadarClick' | 'isMapView'>) => {
+const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, zoomDistance }: Omit<RadarProps, 'onRadarClick' | 'isMapView'>) => {
   return (
     <>
       <div 
@@ -81,6 +81,8 @@ const RadarView = ({ isLoading, dragonBalls, userLocation, onSelectBall, selecte
         </div>
 
         {dragonBalls && userLocation && dragonBalls.map((ball, index) => {
+          if (collectedBalls[index]) return null; // Don't render collected balls
+
           const bearing = calculateBearing(userLocation.latitude, userLocation.longitude, ball.lat, ball.lng);
           const distance = getDistance(userLocation.latitude, userLocation.longitude, ball.lat, ball.lng);
           const radarDisplayDistance = Math.min(95, (distance / zoomDistance) * 90);
@@ -117,7 +119,7 @@ const RadarView = ({ isLoading, dragonBalls, userLocation, onSelectBall, selecte
   )
 }
 
-const MapView = ({ userLocation, dragonBalls }: Pick<RadarProps, 'userLocation' | 'dragonBalls'>) => {
+const MapView = ({ userLocation, dragonBalls, collectedBalls }: Pick<RadarProps, 'userLocation' | 'dragonBalls' | 'collectedBalls'>) => {
   if (!userLocation) return <div className="text-center w-full h-full flex items-center justify-center bg-black rounded-full">En attente du GPS...</div>;
   
   const L = require('leaflet');
@@ -148,21 +150,24 @@ const MapView = ({ userLocation, dragonBalls }: Pick<RadarProps, 'userLocation' 
         <Popup>Votre position</Popup>
       </Marker>
 
-      {dragonBalls?.map((ball, index) => (
-        <Marker key={index} position={[ball.lat, ball.lng]} icon={dragonBallMapIcon(index + 1)}>
-          <Popup>
-            <b>Dragon Ball {index + 1} étoiles</b>
-            <br />
-            {ball.name}
-          </Popup>
-        </Marker>
-      ))}
+      {dragonBalls?.map((ball, index) => {
+        if (collectedBalls[index]) return null; // Don't render collected balls on map
+        return (
+          <Marker key={index} position={[ball.lat, ball.lng]} icon={dragonBallMapIcon(index + 1)}>
+            <Popup>
+              <b>Dragon Ball {index + 1} étoiles</b>
+              <br />
+              {ball.name}
+            </Popup>
+          </Marker>
+        )
+      })}
     </MapContainer>
   );
 };
 
 
-export function Radar({ isLoading, dragonBalls, userLocation, onSelectBall, selectedBallIndex, onRadarClick, zoomDistance, isMapView }: RadarProps) {
+export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, onRadarClick, zoomDistance, isMapView }: RadarProps) {
   return (
     <div
       className={cn(
@@ -175,12 +180,13 @@ export function Radar({ isLoading, dragonBalls, userLocation, onSelectBall, sele
     >
       {isMapView ? (
         <div className="w-full h-full rounded-full overflow-hidden border-2 border-primary">
-            <MapView userLocation={userLocation} dragonBalls={dragonBalls} />
+            <MapView userLocation={userLocation} dragonBalls={dragonBalls} collectedBalls={collectedBalls} />
         </div>
       ) : (
         <RadarView 
           isLoading={isLoading}
           dragonBalls={dragonBalls}
+          collectedBalls={collectedBalls}
           userLocation={userLocation}
           onSelectBall={onSelectBall}
           selectedBallIndex={selectedBallIndex}

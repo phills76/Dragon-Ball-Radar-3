@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useTransition, useEffect, useMemo } from 'react';
+import { useState, useTransition, useEffect, useMemo, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,7 @@ import { getDistance } from '@/lib/geolocation';
 
 type PlayerStats = {
   race: string;
-  collectRadius: number;
+  collectRadius: number; // in meters
 };
 
 type GeolocationCoords = {
@@ -42,56 +42,99 @@ export default function CapsuleOS() {
   const [selectedBallIndex, setSelectedBallIndex] = useState<number | null>(null);
   const [zoomLevel, setZoomLevel] = useState(0);
 
-
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
-  
+
   const zoomDistances = useMemo(() => zoomLevelsConfig[satelliteRange], [satelliteRange]);
   const isMapView = zoomLevel === zoomDistances.length;
-  // La vue initiale (zoomLevel 0) correspond à la portée max du satellite. Les clics augmentent le niveau.
   const currentZoomDistance = zoomDistances[zoomLevel];
 
-
+  // Set up geolocation tracking
   useEffect(() => {
-    if ('geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
+    let watchId: number | null = null;
+    if (navigator.geolocation) {
+      watchId = navigator.geolocation.watchPosition(
         (position) => {
           setUserLocation(position.coords);
           setLocationError(null);
         },
         (error) => {
           console.error("Erreur de géolocalisation:", error);
-          setLocationError('Accès à la localisation refusé. Utilisation d\'une position par défaut.');
-          setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
-          toast({
-            variant: "destructive",
-            title: "Erreur de localisation",
-            description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
-          });
-        }
+          setLocationError('Accès à la localisation refusé.');
+           if (!userLocation) { // Set default only if no location is set
+            setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+            toast({
+              variant: "destructive",
+              title: "Erreur de localisation",
+              description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
+            });
+          }
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     } else {
-      setLocationError('La géolocalisation n\'est pas supportée par votre navigateur.');
-      setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
-      toast({
-            variant: "destructive",
-            title: "Erreur de compatibilité",
-            description: "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
-          });
+      setLocationError('La géolocalisation n\'est pas supportée.');
+       if (!userLocation) {
+        setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+        toast({
+          variant: "destructive",
+          title: "Erreur de compatibilité",
+          description: "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
+        });
+      }
     }
-  }, [toast]);
+    return () => {
+      if (watchId) {
+        navigator.geolocation.clearWatch(watchId);
+      }
+    };
+  }, [toast, userLocation]);
+
+  // Check for ball collection when user location or dragon balls change
+  useEffect(() => {
+    if (!userLocation || !dragonBalls) return;
+
+    dragonBalls.forEach((ball, index) => {
+      // If the ball is not already collected
+      if (!collectedBalls[index]) {
+        const distance = getDistance(
+          userLocation.latitude,
+          userLocation.longitude,
+          ball.lat,
+          ball.lng
+        );
+
+        // Check if the user is within the collection radius
+        if (distance <= stats.collectRadius) {
+          setCollectedBalls(prev => {
+            const newCollected = [...prev];
+            newCollected[index] = true;
+            return newCollected;
+          });
+          toast({
+            title: "Dragon Ball trouvée !",
+            description: `Vous avez collecté la Dragon Ball à ${index + 1} étoile(s) !`,
+          });
+          // If this was the selected ball, deselect it as it's now collected.
+          if(selectedBallIndex === index) {
+            setSelectedBallIndex(null);
+          }
+        }
+      }
+    });
+  }, [userLocation, dragonBalls, collectedBalls, stats.collectRadius, toast, selectedBallIndex]);
 
 
   const allBallsCollected = collectedBalls.every(Boolean);
 
   const handleSearch = () => {
     if (!userLocation) {
-        toast({
-            variant: 'destructive',
-            title: 'Localisation introuvable',
-            description: 'Veuillez autoriser la géolocalisation pour lancer un scan.',
-        });
-        return;
+      toast({
+        variant: 'destructive',
+        title: 'Localisation introuvable',
+        description: 'Veuillez autoriser la géolocalisation pour lancer un scan.',
+      });
+      return;
     }
 
     toast({
@@ -108,9 +151,9 @@ export default function CapsuleOS() {
 
         if (locations && locations.length === 7) {
           setDragonBalls(locations);
-          setCollectedBalls(Array(7).fill(false)); 
-          setSelectedBallIndex(null); 
-          setZoomLevel(0); // Réinitialiser le zoom au niveau 0 (vue d'ensemble)
+          setCollectedBalls(Array(7).fill(false));
+          setSelectedBallIndex(null);
+          setZoomLevel(0);
           toast({
             title: 'Scan terminé !',
             description: '7 Dragon Balls ont été dispersées. Bonne chance !',
@@ -128,15 +171,13 @@ export default function CapsuleOS() {
       }
     });
   };
-  
+
   const handleRadarClick = () => {
     if (dragonBalls) {
-        // Le zoom augmente, jusqu'à atteindre le niveau de la carte (longueur du tableau)
-        // L'opérateur modulo % permet de revenir à 0 si on clique depuis la carte
-        setZoomLevel((prev) => (prev + 1) % (zoomDistances.length + 1));
+      setZoomLevel((prev) => (prev + 1) % (zoomDistances.length + 1));
     }
   };
-  
+
   const resetGame = () => {
     setIsShenronSanctuaryOpen(false);
     setDragonBalls(null);
@@ -148,17 +189,17 @@ export default function CapsuleOS() {
 
   const handleRangeChange = (newRange: string) => {
     setSatelliteRange(newRange);
-    setZoomLevel(0); // Réinitialiser le zoom à chaque changement de portée
-    setDragonBalls(null); // On efface les anciennes dragon balls
+    setZoomLevel(0);
+    setDragonBalls(null);
   };
-  
-  const handleSelectBall = (index: number | null) => {
+
+  const handleSelectBall = useCallback((index: number | null) => {
     if (selectedBallIndex === index) {
       setSelectedBallIndex(null);
     } else {
       setSelectedBallIndex(index);
     }
-  };
+  }, [selectedBallIndex]);
 
   const selectedBall =
     selectedBallIndex !== null && dragonBalls ? dragonBalls[selectedBallIndex] : null;
@@ -172,6 +213,29 @@ export default function CapsuleOS() {
           selectedBall.lng
         )
       : null;
+        
+  // Filter out collected balls for radar display
+  const uncollectedDragonBalls = useMemo(() => {
+    return dragonBalls?.map((ball, index) => ({...ball, originalIndex: index}))
+                       .filter((_, index) => !collectedBalls[index]) || null;
+  }, [dragonBalls, collectedBalls]);
+
+  const uncollectedSelectedBall = useMemo(() => {
+    if (selectedBallIndex === null || !dragonBalls) return null;
+    if (collectedBalls[selectedBallIndex]) return null; // Don't show info for collected balls
+    return dragonBalls[selectedBallIndex];
+  }, [selectedBallIndex, dragonBalls, collectedBalls]);
+  
+  const uncollectedSelectedBallDistance = useMemo(() => {
+    if (!uncollectedSelectedBall || !userLocation) return null;
+    return getDistance(
+      userLocation.latitude,
+      userLocation.longitude,
+      uncollectedSelectedBall.lat,
+      uncollectedSelectedBall.lng
+    );
+  }, [uncollectedSelectedBall, userLocation]);
+
 
   return (
     <>
@@ -183,6 +247,7 @@ export default function CapsuleOS() {
             <Radar
               isLoading={isPending}
               dragonBalls={dragonBalls}
+              collectedBalls={collectedBalls}
               userLocation={userLocation}
               onSelectBall={handleSelectBall}
               selectedBallIndex={selectedBallIndex}
@@ -190,11 +255,11 @@ export default function CapsuleOS() {
               zoomDistance={currentZoomDistance}
               isMapView={isMapView}
             />
-            {selectedBall && selectedBallIndex !== null && !isMapView && (
+            {uncollectedSelectedBall && selectedBallIndex !== null && !isMapView && (
               <DragonBallInfo
                 ballNumber={selectedBallIndex + 1}
-                locationName={selectedBall.name}
-                distance={distanceToBall}
+                locationName={uncollectedSelectedBall.name}
+                distance={uncollectedSelectedBallDistance}
               />
             )}
           </div>
