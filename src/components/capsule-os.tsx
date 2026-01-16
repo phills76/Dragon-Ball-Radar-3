@@ -215,13 +215,14 @@ export default function CapsuleOS() {
     setDragonBalls(null);
   };
 
-  const handleSelectBall = useCallback((index: number | null) => {
+  // This is the simplified and robust way to handle selection
+  const handleSelectBall = (index: number | null) => {
     if (selectedBallIndex === index) {
-      setSelectedBallIndex(null);
+      setSelectedBallIndex(null); // Deselect if clicking the same ball
     } else {
-      setSelectedBallIndex(index);
+      setSelectedBallIndex(index); // Select the new ball
     }
-  }, [selectedBallIndex]);
+  };
 
   const handleMapThemeToggle = useCallback(() => {
     setMapTheme(prev => (prev === 'light' ? 'dark' : 'light'));
@@ -240,7 +241,8 @@ export default function CapsuleOS() {
         )
       : null;
 
-  const showInfoCard = selectedBall && selectedBallIndex !== null && !collectedBalls[selectedBallIndex];
+  // This is the single source of truth for showing the card
+  const shouldShowInfoCard = selectedBall && !collectedBalls[selectedBallIndex!];
 
   return (
     <>
@@ -263,10 +265,10 @@ export default function CapsuleOS() {
               mapTheme={mapTheme}
               onMapThemeToggle={handleMapThemeToggle}
             />
-            {showInfoCard && selectedBallIndex !== null && (
+            {shouldShowInfoCard && (
               <DragonBallInfo
-                ballNumber={selectedBallIndex + 1}
-                locationName={selectedBall.name}
+                ballNumber={selectedBallIndex! + 1}
+                locationName={selectedBall!.name}
                 distance={distanceToSelectedBall}
               />
             )}
