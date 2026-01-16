@@ -18,7 +18,7 @@ export const DragonBallLocationSchema = z.object({
   name: z
     .string()
     .describe(
-      'The name of the public place where the Dragon Ball is hidden (e.g., "Parc Monceau", "Place de la Concorde").'
+      'The name of the PUBLICLY ACCESSIBLE place where the Dragon Ball is hidden. Must be a real, verifiable public location like a park, monument, or museum.'
     ),
   lat: z.number().describe('The exact latitude of the location.'),
   lng: z.number().describe('The exact longitude of the location.'),
