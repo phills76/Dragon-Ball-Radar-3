@@ -16,6 +16,7 @@ import {
 const placementPrompt = ai.definePrompt(
   {
     name: 'dragonBallPlacementPrompt',
+    model: 'gemini-pro', // Explicitly define the model here for robustness
     input: {schema: DragonBallPlacementInputSchema},
     output: {schema: DragonBallPlacementOutputSchema},
     prompt: `
