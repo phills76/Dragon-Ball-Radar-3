@@ -11,5 +11,5 @@ export const ai = genkit({
       apiKey: process.env.GEMINI_API_KEY,
     }),
   ],
-  model: 'gemini-1.5-flash-latest',
+  model: 'gemini-1.5-flash',
 });
