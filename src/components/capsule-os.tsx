@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useTransition, useEffect, useMemo, useCallback } from 'react';
+import { useState, useTransition, useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -196,9 +196,9 @@ export default function CapsuleOS() {
     }
   };
 
-  const handleGoBackToRadar = useCallback(() => {
+  const handleGoBackToRadar = () => {
     setZoomLevel(0);
-  }, []);
+  };
 
   const resetGame = () => {
     setIsShenronSanctuaryOpen(false);
@@ -215,34 +215,27 @@ export default function CapsuleOS() {
     setDragonBalls(null);
   };
 
-  // This is the simplified and robust way to handle selection
   const handleSelectBall = (index: number | null) => {
     if (selectedBallIndex === index) {
-      setSelectedBallIndex(null); // Deselect if clicking the same ball
+      setSelectedBallIndex(null);
     } else {
-      setSelectedBallIndex(index); // Select the new ball
+      setSelectedBallIndex(index);
     }
   };
 
-  const handleMapThemeToggle = useCallback(() => {
+  const handleMapThemeToggle = () => {
     setMapTheme(prev => (prev === 'light' ? 'dark' : 'light'));
-  }, []);
-
-  const selectedBall =
-    selectedBallIndex !== null && dragonBalls ? dragonBalls[selectedBallIndex] : null;
+  };
 
   const distanceToSelectedBall =
-    selectedBall && userLocation
+    selectedBallIndex !== null && dragonBalls && userLocation
       ? getDistance(
           userLocation.latitude,
           userLocation.longitude,
-          selectedBall.lat,
-          selectedBall.lng
+          dragonBalls[selectedBallIndex].lat,
+          dragonBalls[selectedBallIndex].lng
         )
       : null;
-
-  // This is the single source of truth for showing the card
-  const shouldShowInfoCard = selectedBall && !collectedBalls[selectedBallIndex!];
 
   return (
     <>
@@ -265,10 +258,10 @@ export default function CapsuleOS() {
               mapTheme={mapTheme}
               onMapThemeToggle={handleMapThemeToggle}
             />
-            {shouldShowInfoCard && (
+            {selectedBallIndex !== null && dragonBalls && !collectedBalls[selectedBallIndex] && (
               <DragonBallInfo
-                ballNumber={selectedBallIndex! + 1}
-                locationName={selectedBall!.name}
+                ballNumber={selectedBallIndex + 1}
+                locationName={dragonBalls[selectedBallIndex].name}
                 distance={distanceToSelectedBall}
               />
             )}
