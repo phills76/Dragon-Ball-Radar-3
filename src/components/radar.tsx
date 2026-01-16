@@ -1,4 +1,3 @@
-
 'use client';
 
 import { cn } from "@/lib/utils";
@@ -176,6 +175,8 @@ export function Radar({ isLoading, dragonBalls, collectedBalls, scanCenter, curr
               mapTheme={mapTheme}
               onSelectBall={onSelectBall}
               selectedBallIndex={selectedBallIndex}
+              scanCenter={scanCenter}
+              zoomDistance={zoomDistance}
             />
         </div>
       ) : (

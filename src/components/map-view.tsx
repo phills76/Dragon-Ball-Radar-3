@@ -3,7 +3,7 @@
 import type { DragonBallPlacementOutput } from "@/ai/types";
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet-v4';
+import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet-v4';
 
 interface MapViewProps {
     userLocation: { latitude: number; longitude: number } | null;
@@ -12,6 +12,8 @@ interface MapViewProps {
     mapTheme: 'light' | 'dark';
     onSelectBall: (index: number | null) => void;
     selectedBallIndex: number | null;
+    scanCenter: { latitude: number; longitude: number } | null;
+    zoomDistance: number;
 }
 
 const userIcon = new L.DivIcon({
@@ -28,12 +30,21 @@ const dragonBallMapIcon = (starCount: number, isSelected: boolean) => new L.DivI
       iconAnchor: [16, 16],
 });
 
-export function MapView({ userLocation, dragonBalls, collectedBalls, mapTheme, onSelectBall, selectedBallIndex }: MapViewProps) {
+export function MapView({ userLocation, dragonBalls, collectedBalls, mapTheme, onSelectBall, selectedBallIndex, scanCenter, zoomDistance }: MapViewProps) {
     if (!userLocation) return <div className="text-center w-full h-full flex items-center justify-center bg-black rounded-full">En attente du GPS...</div>;
 
     const lightTileUrl = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
     const darkTileUrl = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
     const tileUrl = mapTheme === 'light' ? lightTileUrl : darkTileUrl;
+
+    const primaryColor = 'hsl(28 100% 50%)'; // HSL for --primary from globals.css
+
+    const circleOptions = {
+        color: primaryColor,
+        fillColor: primaryColor,
+        fillOpacity: 0.1,
+        weight: 2,
+    };
 
     return (
         <MapContainer
@@ -49,6 +60,14 @@ export function MapView({ userLocation, dragonBalls, collectedBalls, mapTheme, o
             <Marker position={[userLocation.latitude, userLocation.longitude]} icon={userIcon}>
                 <Popup>Votre position</Popup>
             </Marker>
+
+            {scanCenter && (
+                <Circle 
+                    center={[scanCenter.latitude, scanCenter.longitude]} 
+                    radius={zoomDistance} 
+                    pathOptions={circleOptions} 
+                />
+            )}
 
             {dragonBalls?.map((ball, index) => {
                 if (collectedBalls[index]) return null;
