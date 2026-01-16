@@ -41,6 +41,7 @@ export default function CapsuleOS() {
   const [locationError, setLocationError] = useState<string | null>(null);
   const [selectedBallIndex, setSelectedBallIndex] = useState<number | null>(null);
   const [zoomLevel, setZoomLevel] = useState(0);
+  const [mapTheme, setMapTheme] = useState<'light' | 'dark'>('light');
 
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
@@ -62,15 +63,12 @@ export default function CapsuleOS() {
       let message = "Une erreur de géolocalisation est survenue.";
       if (error.code === error.PERMISSION_DENIED) {
         message = "Accès à la localisation refusé.";
-        // This is a user action, not a critical error. Use console.log for info.
         console.log(`Geolocation Info: ${message} (${error.message})`);
       } else if (error.code === error.TIMEOUT) {
         message = "Le service de géolocalisation a mis trop de temps à répondre.";
-        // This is common on desktop, not a critical error. Use console.log for info.
         console.log(`Geolocation Info: ${message} (${error.message})`);
       } else {
-         // Log other, unexpected errors as actual errors
-         console.error(`Unexpected geolocation error:`, error);
+         console.error(`Geolocation error:`, error.message);
       }
       
       setLocationError(message);
@@ -221,6 +219,10 @@ export default function CapsuleOS() {
     }
   }, [selectedBallIndex]);
 
+  const handleMapThemeToggle = useCallback(() => {
+    setMapTheme(prev => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
+
   const selectedBall =
     selectedBallIndex !== null && dragonBalls ? dragonBalls[selectedBallIndex] : null;
 
@@ -274,6 +276,8 @@ export default function CapsuleOS() {
               onRadarClick={handleRadarClick}
               zoomDistance={currentZoomDistance}
               isMapView={isMapView}
+              mapTheme={mapTheme}
+              onMapThemeToggle={handleMapThemeToggle}
             />
             {uncollectedSelectedBall && selectedBallIndex !== null && !isMapView && (
               <DragonBallInfo

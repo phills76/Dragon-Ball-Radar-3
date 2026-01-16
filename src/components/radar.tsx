@@ -8,6 +8,7 @@ import { getDistance } from "@/lib/geolocation";
 import dynamic from 'next/dynamic';
 import 'leaflet/dist/leaflet.css';
 import React from 'react';
+import { Sun, Moon } from "lucide-react";
 
 // Dynamically import to prevent SSR issues with Leaflet
 const MapContainer = dynamic(() => import('react-leaflet-v4').then(mod => mod.MapContainer), { ssr: false });
@@ -25,6 +26,8 @@ interface RadarProps {
   onRadarClick: () => void;
   zoomDistance: number;
   isMapView: boolean;
+  mapTheme: 'light' | 'dark';
+  onMapThemeToggle: () => void;
 }
 
 function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number) {
@@ -41,7 +44,7 @@ function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number
   return (brng + 360) % 360;
 }
 
-const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, zoomDistance }: Omit<RadarProps, 'onRadarClick' | 'isMapView'>) => {
+const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, zoomDistance }: Omit<RadarProps, 'onRadarClick' | 'isMapView' | 'mapTheme' | 'onMapThemeToggle'>) => {
   return (
     <>
       <div 
@@ -119,7 +122,7 @@ const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSel
   )
 }
 
-const MapView = ({ userLocation, dragonBalls, collectedBalls }: Pick<RadarProps, 'userLocation' | 'dragonBalls' | 'collectedBalls'>) => {
+const MapView = ({ userLocation, dragonBalls, collectedBalls, mapTheme }: Pick<RadarProps, 'userLocation' | 'dragonBalls' | 'collectedBalls'> & { mapTheme: 'light' | 'dark' }) => {
   if (!userLocation) return <div className="text-center w-full h-full flex items-center justify-center bg-black rounded-full">En attente du GPS...</div>;
   
   const L = require('leaflet');
@@ -138,6 +141,9 @@ const MapView = ({ userLocation, dragonBalls, collectedBalls }: Pick<RadarProps,
         iconAnchor: [16, 16],
     });
 
+  const lightTileUrl = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+  const darkTileUrl = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+  const tileUrl = mapTheme === 'light' ? lightTileUrl : darkTileUrl;
 
   return (
     <MapContainer 
@@ -148,10 +154,7 @@ const MapView = ({ userLocation, dragonBalls, collectedBalls }: Pick<RadarProps,
         zoomControl={false}
         attributionControl={false}
     >
-      <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-      />
+      <TileLayer url={tileUrl} />
       
       <Marker position={[userLocation.latitude, userLocation.longitude]} icon={userIcon}>
         <Popup>Votre position</Popup>
@@ -174,7 +177,7 @@ const MapView = ({ userLocation, dragonBalls, collectedBalls }: Pick<RadarProps,
 };
 
 
-export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, onRadarClick, zoomDistance, isMapView }: RadarProps) {
+export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, onRadarClick, zoomDistance, isMapView, mapTheme, onMapThemeToggle }: RadarProps) {
   return (
     <div
       className={cn(
@@ -187,7 +190,7 @@ export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, on
     >
       {isMapView ? (
         <div className="w-full h-full rounded-full overflow-hidden border-2 border-primary">
-            <MapView userLocation={userLocation} dragonBalls={dragonBalls} collectedBalls={collectedBalls} />
+            <MapView userLocation={userLocation} dragonBalls={dragonBalls} collectedBalls={collectedBalls} mapTheme={mapTheme}/>
         </div>
       ) : (
         <RadarView 
@@ -199,6 +202,18 @@ export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, on
           selectedBallIndex={selectedBallIndex}
           zoomDistance={zoomDistance}
         />
+      )}
+       {isMapView && (
+        <button
+          onClick={(e) => {
+              e.stopPropagation();
+              onMapThemeToggle();
+          }}
+          className="absolute top-4 right-4 z-[1000] w-8 h-8 rounded-full bg-background/50 backdrop-blur-sm border border-white/20 text-white flex items-center justify-center transition-colors hover:bg-background/80"
+          aria-label="Changer le thème de la carte"
+        >
+          {mapTheme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+        </button>
       )}
     </div>
   );
