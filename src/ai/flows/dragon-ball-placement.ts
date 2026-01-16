@@ -12,7 +12,7 @@ import {
   type DragonBallPlacementOutput,
 } from '@/ai/types';
 
-// Le prompt pour que l'IA retourne une structure de données validée par Zod.
+// The prompt for the AI to return a Zod-validated data structure.
 const placementPrompt = ai.definePrompt(
   {
     name: 'dragonBallPlacementPrompt',
