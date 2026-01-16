@@ -63,10 +63,14 @@ export default function CapsuleOS() {
       if (error.code === error.PERMISSION_DENIED) {
         message = "Accès à la localisation refusé.";
         // This is a user action, not a critical error. Use console.log for info.
-        console.log("Geolocation permission denied by user. Using default location."); 
+        console.log(`Geolocation Info: ${message} (${error.message})`);
+      } else if (error.code === error.TIMEOUT) {
+        message = "Le service de géolocalisation a mis trop de temps à répondre.";
+        // This is common on desktop, not a critical error. Use console.log for info.
+        console.log(`Geolocation Info: ${message} (${error.message})`);
       } else {
-         // Log other errors as actual errors
-         console.error("Geolocation error:", error.message);
+         // Log other, unexpected errors as actual errors
+         console.error(`Unexpected geolocation error:`, error);
       }
       
       setLocationError(message);
