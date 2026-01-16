@@ -1,3 +1,4 @@
+
 'use client';
 
 import { cn } from "@/lib/utils";
@@ -29,6 +30,7 @@ interface RadarProps {
   onRadarClick: () => void;
   onGoBackToRadar: () => void;
   zoomDistance: number;
+  satelliteRangeInMeters: number;
   isMapView: boolean;
   mapTheme: 'light' | 'dark';
   onMapThemeToggle: () => void;
@@ -155,7 +157,7 @@ const RadarView = ({ isLoading, dragonBalls, collectedBalls, scanCenter, current
   )
 }
 
-export function Radar({ isLoading, dragonBalls, collectedBalls, scanCenter, currentUserLocation, onSelectBall, selectedBallIndex, onRadarClick, onGoBackToRadar, zoomDistance, isMapView, mapTheme, onMapThemeToggle }: RadarProps) {
+export function Radar({ isLoading, dragonBalls, collectedBalls, scanCenter, currentUserLocation, onSelectBall, selectedBallIndex, onRadarClick, onGoBackToRadar, zoomDistance, satelliteRangeInMeters, isMapView, mapTheme, onMapThemeToggle }: RadarProps) {
   return (
     <div
       className={cn(
@@ -176,7 +178,7 @@ export function Radar({ isLoading, dragonBalls, collectedBalls, scanCenter, curr
               onSelectBall={onSelectBall}
               selectedBallIndex={selectedBallIndex}
               scanCenter={scanCenter}
-              zoomDistance={zoomDistance}
+              searchRadius={satelliteRangeInMeters}
             />
         </div>
       ) : (

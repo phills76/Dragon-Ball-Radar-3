@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { DragonBallPlacementOutput } from "@/ai/types";
@@ -13,7 +14,7 @@ interface MapViewProps {
     onSelectBall: (index: number | null) => void;
     selectedBallIndex: number | null;
     scanCenter: { latitude: number; longitude: number } | null;
-    zoomDistance: number;
+    searchRadius: number;
 }
 
 const userIcon = new L.DivIcon({
@@ -30,14 +31,14 @@ const dragonBallMapIcon = (starCount: number, isSelected: boolean) => new L.DivI
       iconAnchor: [16, 16],
 });
 
-export function MapView({ userLocation, dragonBalls, collectedBalls, mapTheme, onSelectBall, selectedBallIndex, scanCenter, zoomDistance }: MapViewProps) {
+export function MapView({ userLocation, dragonBalls, collectedBalls, mapTheme, onSelectBall, selectedBallIndex, scanCenter, searchRadius }: MapViewProps) {
     if (!userLocation) return <div className="text-center w-full h-full flex items-center justify-center bg-black rounded-full">En attente du GPS...</div>;
 
     const lightTileUrl = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
     const darkTileUrl = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-    const tileUrl = mapTheme === 'light' ? lightTileUrl : darkTileUrl;
+    const tileUrl = mapTheme === 'dark' ? darkTileUrl : lightTileUrl;
 
-    const primaryColor = 'hsl(28 100% 50%)'; // HSL for --primary from globals.css
+    const primaryColor = 'hsl(var(--primary))'; // HSL for --primary from globals.css
 
     const circleOptions = {
         color: primaryColor,
@@ -49,7 +50,7 @@ export function MapView({ userLocation, dragonBalls, collectedBalls, mapTheme, o
     return (
         <MapContainer
             center={[userLocation.latitude, userLocation.longitude]}
-            zoom={15}
+            zoom={13}
             style={{ height: '100%', width: '100%' }}
             className="rounded-full"
             zoomControl={false}
@@ -64,7 +65,7 @@ export function MapView({ userLocation, dragonBalls, collectedBalls, mapTheme, o
             {scanCenter && (
                 <Circle 
                     center={[scanCenter.latitude, scanCenter.longitude]} 
-                    radius={zoomDistance} 
+                    radius={searchRadius} 
                     pathOptions={circleOptions} 
                 />
             )}
