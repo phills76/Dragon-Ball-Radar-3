@@ -1,3 +1,4 @@
+
 'use client';
 
 import { cn } from "@/lib/utils";
@@ -8,6 +9,7 @@ import dynamic from 'next/dynamic';
 import 'leaflet/dist/leaflet.css';
 import React from 'react';
 import { Sun, Moon, Radar as RadarIcon } from "lucide-react";
+import L from 'leaflet';
 
 // Dynamically import MapView to prevent SSR issues with Leaflet
 const MapView = dynamic(
@@ -134,7 +136,7 @@ export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, on
       className={cn(
         "relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center transition-all duration-500",
         "bg-zinc-900 rounded-full border-4 border-zinc-700/50 shadow-2xl shadow-zinc-950/50 p-2",
-        !isMapView && "cursor-pointer"
+        !isMapView && dragonBalls && "cursor-pointer"
       )}
       aria-label="Radar"
       onClick={!isMapView ? onRadarClick : undefined}

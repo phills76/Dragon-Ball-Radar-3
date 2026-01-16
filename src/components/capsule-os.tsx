@@ -50,60 +50,68 @@ export default function CapsuleOS() {
   const isMapView = zoomLevel === zoomDistances.length;
   const currentZoomDistance = zoomDistances[zoomLevel];
 
-  // Set up geolocation tracking. This now runs only once.
+  // Set up geolocation tracking. This now runs only once and is stable.
   useEffect(() => {
     let watchId: number | null = null;
-    if (navigator.geolocation) {
-      const handleLocationSuccess = (position: GeolocationPosition) => {
+    
+    if (!navigator.geolocation) {
+        setLocationError("La géolocalisation n'est pas supportée.");
+        setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+        toast({
+            variant: "destructive",
+            title: "Erreur de compatibilité",
+            description: "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
+        });
+        return; // Exit early
+    }
+
+    const handleLocationSuccess = (position: GeolocationPosition) => {
         setUserLocation(position.coords);
         setLocationError(null);
-      };
+    };
 
-      const handleLocationError = (error: GeolocationPositionError) => {
+    const handleLocationError = (error: GeolocationPositionError) => {
         let message = "Une erreur de géolocalisation est survenue.";
         if (error.code === error.PERMISSION_DENIED) {
-          message = "Accès à la localisation refusé.";
+            message = "Accès à la localisation refusé.";
         } else if (error.code === error.TIMEOUT) {
-          message = "Le service de géolocalisation a mis trop de temps à répondre.";
+            message = "Le service de géolocalisation a mis trop de temps à répondre.";
         }
         setLocationError(message);
 
-        // Fallback to default location only if we don't have a location yet
-        if (!userLocation) {
-            toast({
-                variant: "destructive",
-                title: "Erreur de localisation",
-                description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
-            });
-            setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
-        }
-      };
-      
-      watchId = navigator.geolocation.watchPosition(
+        // Use the functional form of setState to check the PREVIOUS state.
+        // This avoids the stale closure problem and ensures we only set the default
+        // location if we truly never had one.
+        setUserLocation(currentLocation => {
+            if (currentLocation === null) {
+                toast({
+                    variant: "destructive",
+                    title: "Erreur de localisation",
+                    description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
+                });
+                return { latitude: 48.8566, longitude: 2.3522 };
+            }
+            // If we already have a location, don't change it on error.
+            return currentLocation;
+        });
+    };
+    
+    watchId = navigator.geolocation.watchPosition(
         handleLocationSuccess,
         handleLocationError,
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-      );
-    } else {
-      setLocationError('La géolocalisation n\'est pas supportée.');
-      setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
-      toast({
-        variant: "destructive",
-        title: "Erreur de compatibilité",
-        description: "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
-      });
-    }
+    );
 
     // Cleanup function to clear the watch when the component unmounts.
     return () => {
-      if (watchId) {
-        navigator.geolocation.clearWatch(watchId);
-      }
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+        }
     };
   // The empty dependency array `[]` ensures this effect runs only once.
-  // We add `toast` and `userLocation` because they are used inside, but they should be stable.
+  // We've made the inner functions safe so they don't need to be dependencies.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toast]);
+  }, []);
 
   // Check for ball collection when user location or dragon balls change
   useEffect(() => {
