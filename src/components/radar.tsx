@@ -50,33 +50,9 @@ function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number
   return (brng + 360) % 360;
 }
 
-type RadarViewProps = Pick<RadarProps, 'isLoading' | 'dragonBalls' | 'collectedBalls' | 'scanCenter' | 'currentUserLocation' | 'onSelectBall' | 'selectedBallIndex' | 'zoomDistance'>;
+type RadarViewProps = Pick<RadarProps, 'isLoading' | 'dragonBalls' | 'collectedBalls' | 'currentUserLocation' | 'onSelectBall' | 'selectedBallIndex' | 'zoomDistance'>;
 
-const RadarView = ({ isLoading, dragonBalls, collectedBalls, scanCenter, currentUserLocation, onSelectBall, selectedBallIndex, zoomDistance }: RadarViewProps) => {
-  const PlayerDot = () => {
-    if (!currentUserLocation || !scanCenter) return null;
-
-    const bearing = calculateBearing(scanCenter.latitude, scanCenter.longitude, currentUserLocation.latitude, currentUserLocation.longitude);
-    const distance = getDistance(scanCenter.latitude, scanCenter.longitude, currentUserLocation.latitude, currentUserLocation.longitude);
-    const radarDisplayDistance = Math.min(95, (distance / zoomDistance) * 90);
-    const x = 50 + radarDisplayDistance * 0.5 * Math.sin(bearing * Math.PI / 180);
-    const y = 50 - radarDisplayDistance * 0.5 * Math.cos(bearing * Math.PI / 180);
-
-    if (distance > zoomDistance) return null;
-
-    return (
-       <div
-        className="absolute w-3 h-3 z-20"
-        style={{ left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -50%)' }}
-        aria-label="Votre position"
-      >
-        <div className="relative flex items-center justify-center w-full h-full">
-            <div className="absolute w-full h-full bg-blue-500 rounded-full animate-ping opacity-75 shadow-[0_0_8px_#3b82f6]"></div>
-            <div className="w-2/3 h-2/3 bg-blue-400 rounded-full border-2 border-white"></div>
-        </div>
-      </div>
-    );
-  };
+const RadarView = ({ isLoading, dragonBalls, collectedBalls, currentUserLocation, onSelectBall, selectedBallIndex, zoomDistance }: RadarViewProps) => {
   
   return (
     <>
@@ -115,14 +91,12 @@ const RadarView = ({ isLoading, dragonBalls, collectedBalls, scanCenter, current
             <div className="w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_hsl(var(--primary))] animate-[ping_1.5s_ease-out_infinite]" />
             <div className="absolute top-0 left-0 w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_hsl(var(--primary))]" />
         </div>
-        
-        <PlayerDot />
 
-        {dragonBalls && scanCenter && dragonBalls.map((ball, index) => {
+        {dragonBalls && currentUserLocation && dragonBalls.map((ball, index) => {
           if (collectedBalls[index]) return null;
 
-          const bearing = calculateBearing(scanCenter.latitude, scanCenter.longitude, ball.lat, ball.lng);
-          const distance = getDistance(scanCenter.latitude, scanCenter.longitude, ball.lat, ball.lng);
+          const bearing = calculateBearing(currentUserLocation.latitude, currentUserLocation.longitude, ball.lat, ball.lng);
+          const distance = getDistance(currentUserLocation.latitude, currentUserLocation.longitude, ball.lat, ball.lng);
           const radarDisplayDistance = Math.min(95, (distance / zoomDistance) * 90);
           const x = 50 + radarDisplayDistance * 0.5 * Math.sin(bearing * Math.PI / 180);
           const y = 50 - radarDisplayDistance * 0.5 * Math.cos(bearing * Math.PI / 180);
@@ -186,7 +160,6 @@ export function Radar({ isLoading, dragonBalls, collectedBalls, scanCenter, curr
           isLoading={isLoading}
           dragonBalls={dragonBalls}
           collectedBalls={collectedBalls}
-          scanCenter={scanCenter}
           currentUserLocation={currentUserLocation}
           onSelectBall={onSelectBall}
           selectedBallIndex={selectedBallIndex}
