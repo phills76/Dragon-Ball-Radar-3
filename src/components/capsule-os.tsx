@@ -63,7 +63,7 @@ export default function CapsuleOS() {
 
   const zoomDistances = useMemo(() => zoomLevelsConfig[satelliteRange], [satelliteRange]);
   const isMapView = zoomLevel === zoomDistances.length;
-  const currentZoomDistance = zoomDistances[zoomLevel];
+  const currentZoomDistance = zoomDistances[zoomLevel] ?? zoomDistances[zoomDistances.length - 1];
 
   useEffect(() => {
     let watchId: number | null = null;
