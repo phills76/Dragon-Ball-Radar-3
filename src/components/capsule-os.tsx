@@ -230,7 +230,7 @@ export default function CapsuleOS() {
   const selectedBall =
     selectedBallIndex !== null && dragonBalls ? dragonBalls[selectedBallIndex] : null;
 
-  const distanceToBall =
+  const distanceToSelectedBall =
     selectedBall && userLocation
       ? getDistance(
           userLocation.latitude,
@@ -239,29 +239,8 @@ export default function CapsuleOS() {
           selectedBall.lng
         )
       : null;
-        
-  // Filter out collected balls for radar display
-  const uncollectedDragonBalls = useMemo(() => {
-    return dragonBalls?.map((ball, index) => ({...ball, originalIndex: index}))
-                       .filter((_, index) => !collectedBalls[index]) || null;
-  }, [dragonBalls, collectedBalls]);
 
-  const uncollectedSelectedBall = useMemo(() => {
-    if (selectedBallIndex === null || !dragonBalls) return null;
-    if (collectedBalls[selectedBallIndex]) return null; // Don't show info for collected balls
-    return dragonBalls[selectedBallIndex];
-  }, [selectedBallIndex, dragonBalls, collectedBalls]);
-  
-  const uncollectedSelectedBallDistance = useMemo(() => {
-    if (!uncollectedSelectedBall || !userLocation) return null;
-    return getDistance(
-      userLocation.latitude,
-      userLocation.longitude,
-      uncollectedSelectedBall.lat,
-      uncollectedSelectedBall.lng
-    );
-  }, [uncollectedSelectedBall, userLocation]);
-
+  const showInfoCard = selectedBall && selectedBallIndex !== null && !collectedBalls[selectedBallIndex];
 
   return (
     <>
@@ -284,11 +263,11 @@ export default function CapsuleOS() {
               mapTheme={mapTheme}
               onMapThemeToggle={handleMapThemeToggle}
             />
-            {uncollectedSelectedBall && selectedBallIndex !== null && (
+            {showInfoCard && selectedBallIndex !== null && (
               <DragonBallInfo
                 ballNumber={selectedBallIndex + 1}
-                locationName={uncollectedSelectedBall.name}
-                distance={uncollectedSelectedBallDistance}
+                locationName={selectedBall.name}
+                distance={distanceToSelectedBall}
               />
             )}
           </div>
