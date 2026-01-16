@@ -20,12 +20,13 @@ function handleAIError(error: unknown) {
 
     if (originalMessage.includes('api key not valid')) {
       errorMessage = `AI Error: The API key is invalid. Please check your GEMINI_API_KEY environment variable.`;
-    } else if (originalMessage.includes('permission denied') && originalMessage.includes('gemini api')) {
-      errorMessage = `AI Error: Permission denied. Please ensure the Gemini API is enabled in your Google Cloud project and the API key has the correct permissions.`;
+    } else if (originalMessage.includes('permission denied') || originalMessage.includes('api not enabled')) {
+      errorMessage = `AI Error: Permission Denied. It seems the 'Generative Language API' is not enabled for your project. Please enable it in your Google project settings.`;
     } else if (originalMessage.includes('billing') || originalMessage.includes('billing account')) {
-       errorMessage = `AI Error: Billing issue. Please ensure your Google Cloud project is linked to an active billing account.`;
+       errorMessage = `AI Error: Billing issue. This is a Google Cloud error. Please ensure your project is linked to an active billing account.`;
     } else if (originalMessage.includes('not_found') || originalMessage.includes('model not found') || originalMessage.includes('404 not found')) {
-       errorMessage = `AI Error: Model not found or unavailable. This is usually a configuration issue. Please verify the following in your Google Cloud project: 1) The Gemini API is enabled. 2) A billing account is active and linked. 3) The API key has the correct permissions.`;
+       // This is the most common error for AI Studio keys.
+       errorMessage = `AI Error: Model not found. This means the model ('gemini-pro') is not available for your API key. Please go to aistudio.google.com, ensure your API key is active and correctly copied into your environment variables.`;
     } else {
       // Keep a generic but informative message for other cases
       errorMessage = `AI Error: ${error.message}`;
@@ -50,7 +51,10 @@ export async function findDragonBalls(
   );
   try {
     const locations = await dragonBallPlacement(input);
-    // The schema now guarantees 7 balls, so no need for a length check here.
+    if (!locations || locations.length !== 7) {
+      // This is a fallback, the schema validation should catch this.
+      throw new Error("AI did not return exactly 7 locations.");
+    }
     console.log('[AI] Locations found:', locations);
     return locations;
   } catch (error) {
