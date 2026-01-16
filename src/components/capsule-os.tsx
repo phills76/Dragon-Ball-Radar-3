@@ -284,7 +284,7 @@ export default function CapsuleOS() {
               mapTheme={mapTheme}
               onMapThemeToggle={handleMapThemeToggle}
             />
-            {uncollectedSelectedBall && selectedBallIndex !== null && !isMapView && (
+            {uncollectedSelectedBall && selectedBallIndex !== null && (
               <DragonBallInfo
                 ballNumber={selectedBallIndex + 1}
                 locationName={uncollectedSelectedBall.name}

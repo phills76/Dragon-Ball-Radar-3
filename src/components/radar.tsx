@@ -21,7 +21,7 @@ interface RadarProps {
   dragonBalls: DragonBallPlacementOutput | null;
   collectedBalls: boolean[];
   userLocation: { latitude: number; longitude: number } | null;
-  onSelectBall: (index: number) => void;
+  onSelectBall: (index: number | null) => void;
   selectedBallIndex: number | null;
   onRadarClick: () => void;
   onGoBackToRadar: () => void;
@@ -123,7 +123,7 @@ const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSel
   )
 }
 
-const MapView = ({ userLocation, dragonBalls, collectedBalls, mapTheme }: Pick<RadarProps, 'userLocation' | 'dragonBalls' | 'collectedBalls'> & { mapTheme: 'light' | 'dark' }) => {
+const MapView = ({ userLocation, dragonBalls, collectedBalls, mapTheme, onSelectBall, selectedBallIndex }: Pick<RadarProps, 'userLocation' | 'dragonBalls' | 'collectedBalls' | 'mapTheme' | 'onSelectBall' | 'selectedBallIndex'>) => {
   if (!userLocation) return <div className="text-center w-full h-full flex items-center justify-center bg-black rounded-full">En attente du GPS...</div>;
   
   const L = require('leaflet');
@@ -135,8 +135,8 @@ const MapView = ({ userLocation, dragonBalls, collectedBalls, mapTheme }: Pick<R
       iconAnchor: [12, 12]
     });
     
-  const dragonBallMapIcon = (starCount: number) => new L.DivIcon({
-        html: `<div class="relative aspect-square w-8 h-8 transition-all duration-500"><svg viewBox="0 0 100 100" class="w-full h-full filter drop-shadow-lg"><defs><radialGradient id="grad-map" cx="30%" cy="30%" r="70%" fx="30%" fy="30%"><stop offset="0%" style="stop-color:hsl(45, 100%, 75%);stop-opacity:1"></stop><stop offset="100%" style="stop-color:hsl(28, 100%, 50%);stop-opacity:1"></stop></radialGradient></defs><circle cx="50" cy="50" r="48" fill="url(#grad-map)" stroke="#A04000" stroke-width="4"></circle><text x="50" y="65" font-size="50" text-anchor="middle" fill="#E53935" font-family="Orbitron, sans-serif" font-weight="900">${starCount}</text></svg></div>`,
+  const dragonBallMapIcon = (starCount: number, isSelected: boolean) => new L.DivIcon({
+        html: `<div class="relative aspect-square w-8 h-8 transition-all duration-300 ${isSelected ? 'scale-125' : ''}" style="filter: drop-shadow(0 0 5px ${isSelected ? 'hsl(var(--primary))' : 'transparent'});"><svg viewBox="0 0 100 100" class="w-full h-full filter drop-shadow-lg"><defs><radialGradient id="grad-map" cx="30%" cy="30%" r="70%" fx="30%" fy="30%"><stop offset="0%" style="stop-color:hsl(45, 100%, 75%);stop-opacity:1"></stop><stop offset="100%" style="stop-color:hsl(28, 100%, 50%);stop-opacity:1"></stop></radialGradient></defs><circle cx="50" cy="50" r="48" fill="url(#grad-map)" stroke="#A04000" stroke-width="4"></circle><text x="50" y="65" font-size="50" text-anchor="middle" fill="#E53935" font-family="Orbitron, sans-serif" font-weight="900">${starCount}</text></svg></div>`,
         className: 'bg-transparent border-0',
         iconSize: [32, 32],
         iconAnchor: [16, 16],
@@ -164,12 +164,17 @@ const MapView = ({ userLocation, dragonBalls, collectedBalls, mapTheme }: Pick<R
       {dragonBalls?.map((ball, index) => {
         if (collectedBalls[index]) return null; // Don't render collected balls on map
         return (
-          <Marker key={index} position={[ball.lat, ball.lng]} icon={dragonBallMapIcon(index + 1)}>
-            <Popup>
-              <b>Dragon Ball {index + 1} étoiles</b>
-              <br />
-              {ball.name}
-            </Popup>
+          <Marker 
+            key={index} 
+            position={[ball.lat, ball.lng]} 
+            icon={dragonBallMapIcon(index + 1, selectedBallIndex === index)}
+            eventHandlers={{
+                click: (e) => {
+                    L.DomEvent.stopPropagation(e);
+                    onSelectBall(index);
+                },
+            }}
+          >
           </Marker>
         )
       })}
@@ -191,7 +196,14 @@ export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, on
     >
       {isMapView ? (
         <div className="w-full h-full rounded-full overflow-hidden border-2 border-primary">
-            <MapView userLocation={userLocation} dragonBalls={dragonBalls} collectedBalls={collectedBalls} mapTheme={mapTheme}/>
+            <MapView 
+              userLocation={userLocation} 
+              dragonBalls={dragonBalls} 
+              collectedBalls={collectedBalls} 
+              mapTheme={mapTheme}
+              onSelectBall={onSelectBall}
+              selectedBallIndex={selectedBallIndex}
+            />
         </div>
       ) : (
         <RadarView 
