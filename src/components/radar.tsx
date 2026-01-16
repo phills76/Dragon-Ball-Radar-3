@@ -1,4 +1,3 @@
-
 'use client';
 
 import { cn } from "@/lib/utils";
@@ -45,7 +44,12 @@ function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number
   return (brng + 360) % 360;
 }
 
-const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, zoomDistance }: Omit<RadarProps, 'onRadarClick' | 'isMapView' | 'mapTheme' | 'onMapThemeToggle' | 'onGoBackToRadar'>) => {
+
+// --- Component Definitions moved to top-level for stability ---
+
+type RadarViewProps = Pick<RadarProps, 'isLoading' | 'dragonBalls' | 'collectedBalls' | 'userLocation' | 'onSelectBall' | 'selectedBallIndex' | 'zoomDistance'>;
+
+const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, zoomDistance }: RadarViewProps) => {
   return (
     <>
       <div 
@@ -123,7 +127,9 @@ const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSel
   )
 }
 
-const MapView = ({ userLocation, dragonBalls, collectedBalls, mapTheme, onSelectBall, selectedBallIndex }: Pick<RadarProps, 'userLocation' | 'dragonBalls' | 'collectedBalls' | 'mapTheme' | 'onSelectBall' | 'selectedBallIndex'>) => {
+type MapViewProps = Pick<RadarProps, 'userLocation' | 'dragonBalls' | 'collectedBalls' | 'mapTheme' | 'onSelectBall' | 'selectedBallIndex'>;
+
+const MapView = ({ userLocation, dragonBalls, collectedBalls, mapTheme, onSelectBall, selectedBallIndex }: MapViewProps) => {
   if (!userLocation) return <div className="text-center w-full h-full flex items-center justify-center bg-black rounded-full">En attente du GPS...</div>;
   
   const L = require('leaflet');
