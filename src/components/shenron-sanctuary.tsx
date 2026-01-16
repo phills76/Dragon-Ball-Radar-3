@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import Image from 'next/image';
+import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 interface ShenronSanctuaryProps {
   isOpen: boolean;
@@ -8,6 +9,8 @@ interface ShenronSanctuaryProps {
 }
 
 export function ShenronSanctuary({ isOpen, onClose }: ShenronSanctuaryProps) {
+  const shenronImage = PlaceHolderImages.find(img => img.id === 'shenron');
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="bg-gray-900/80 backdrop-blur-md border-primary text-white max-w-2xl">
@@ -19,12 +22,12 @@ export function ShenronSanctuary({ isOpen, onClose }: ShenronSanctuaryProps) {
         </DialogHeader>
         <div className="flex justify-center my-4">
           <Image
-            src="https://picsum.photos/seed/shenron/800/600"
+            src={shenronImage?.imageUrl || "https://picsum.photos/seed/shenron/800/600"}
             alt="Shenron, the Eternal Dragon"
             width={400}
             height={300}
             className="rounded-lg shadow-lg shadow-primary/20"
-            data-ai-hint="dragon mystical"
+            data-ai-hint={shenronImage?.imageHint || "dragon mystical"}
           />
         </div>
         <p className="text-center text-lg mt-4">The journey continues... Make your wish to grow stronger.</p>

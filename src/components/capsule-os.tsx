@@ -53,10 +53,12 @@ export default function CapsuleOS() {
   // Set up geolocation tracking
   useEffect(() => {
     let watchId: number | null = null;
+    let initialLocationSet = false;
 
     const handleLocationSuccess = (position: GeolocationPosition) => {
       setUserLocation(position.coords);
       setLocationError(null);
+      initialLocationSet = true;
     };
 
     const handleLocationError = (error: GeolocationPositionError) => {
@@ -73,13 +75,14 @@ export default function CapsuleOS() {
       
       setLocationError(message);
 
-      if (!userLocation) {
+      if (!initialLocationSet) {
         setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
         toast({
           variant: "destructive",
           title: "Erreur de localisation",
           description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
         });
+        initialLocationSet = true;
       }
     };
     
@@ -91,13 +94,14 @@ export default function CapsuleOS() {
       );
     } else {
       setLocationError('La géolocalisation n\'est pas supportée.');
-       if (!userLocation) {
+       if (!initialLocationSet) {
         setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
         toast({
           variant: "destructive",
           title: "Erreur de compatibilité",
           description: "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
         });
+        initialLocationSet = true;
       }
     }
 
@@ -106,7 +110,7 @@ export default function CapsuleOS() {
         navigator.geolocation.clearWatch(watchId);
       }
     };
-  }, [toast, userLocation]);
+  }, [toast]);
 
   // Check for ball collection when user location or dragon balls change
   useEffect(() => {
