@@ -1,3 +1,4 @@
+
 'use server';
 
 import { dragonBallPlacement } from '@/ai/flows/dragon-ball-placement';
@@ -48,7 +49,6 @@ function findDragonBalls_mock(input: DragonBallPlacementInput): DragonBallPlacem
 /**
  * Handles AI-related errors by analyzing the error message and throwing a new,
  * more user-friendly error with actionable advice.
- * This is for errors OTHER THAN 'model not found', which is handled gracefully.
  */
 function handleAIError(error: unknown) {
   let errorMessage = "An unknown error occurred while calling the AI.";
@@ -63,7 +63,7 @@ function handleAIError(error: unknown) {
     } else if (originalMessage.includes('billing') || originalMessage.includes('billing account')) {
        errorMessage = `AI Error: Billing issue. Please ensure your project is linked to an active billing account.`;
     } else if (originalMessage.includes('model not found') || originalMessage.includes('not_found')) {
-       errorMessage = `AI Error: Model not found. This means the model ('gemini-pro') is not available for your API key. Please go to aistudio.google.com, ensure your API key is active and correctly copied into your environment variables.`;
+       errorMessage = `AI Error: Model not found. This can mean the model ('gemini-pro') is not available for your API key, or you may have hit the free tier usage limit (e.g., requests per minute). Please go to aistudio.google.com, check your usage limits, and ensure your API key is active and correctly copied into your environment variables.`;
     } else {
       errorMessage = `AI Error: ${error.message}`;
     }
