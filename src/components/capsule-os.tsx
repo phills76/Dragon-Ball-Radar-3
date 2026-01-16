@@ -196,6 +196,10 @@ export default function CapsuleOS() {
     }
   };
 
+  const handleGoBackToRadar = useCallback(() => {
+    setZoomLevel(0);
+  }, []);
+
   const resetGame = () => {
     setIsShenronSanctuaryOpen(false);
     setDragonBalls(null);
@@ -274,6 +278,7 @@ export default function CapsuleOS() {
               onSelectBall={handleSelectBall}
               selectedBallIndex={selectedBallIndex}
               onRadarClick={handleRadarClick}
+              onGoBackToRadar={handleGoBackToRadar}
               zoomDistance={currentZoomDistance}
               isMapView={isMapView}
               mapTheme={mapTheme}

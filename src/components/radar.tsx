@@ -8,7 +8,7 @@ import { getDistance } from "@/lib/geolocation";
 import dynamic from 'next/dynamic';
 import 'leaflet/dist/leaflet.css';
 import React from 'react';
-import { Sun, Moon } from "lucide-react";
+import { Sun, Moon, Radar as RadarIcon } from "lucide-react";
 
 // Dynamically import to prevent SSR issues with Leaflet
 const MapContainer = dynamic(() => import('react-leaflet-v4').then(mod => mod.MapContainer), { ssr: false });
@@ -24,6 +24,7 @@ interface RadarProps {
   onSelectBall: (index: number) => void;
   selectedBallIndex: number | null;
   onRadarClick: () => void;
+  onGoBackToRadar: () => void;
   zoomDistance: number;
   isMapView: boolean;
   mapTheme: 'light' | 'dark';
@@ -44,7 +45,7 @@ function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number
   return (brng + 360) % 360;
 }
 
-const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, zoomDistance }: Omit<RadarProps, 'onRadarClick' | 'isMapView' | 'mapTheme' | 'onMapThemeToggle'>) => {
+const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, zoomDistance }: Omit<RadarProps, 'onRadarClick' | 'isMapView' | 'mapTheme' | 'onMapThemeToggle' | 'onGoBackToRadar'>) => {
   return (
     <>
       <div 
@@ -177,7 +178,7 @@ const MapView = ({ userLocation, dragonBalls, collectedBalls, mapTheme }: Pick<R
 };
 
 
-export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, onRadarClick, zoomDistance, isMapView, mapTheme, onMapThemeToggle }: RadarProps) {
+export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, onRadarClick, onGoBackToRadar, zoomDistance, isMapView, mapTheme, onMapThemeToggle }: RadarProps) {
   return (
     <div
       className={cn(
@@ -204,16 +205,28 @@ export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, on
         />
       )}
        {isMapView && (
-        <button
-          onClick={(e) => {
-              e.stopPropagation();
-              onMapThemeToggle();
-          }}
-          className="absolute top-4 right-4 z-[1000] w-8 h-8 rounded-full bg-background/50 backdrop-blur-sm border border-white/20 text-white flex items-center justify-center transition-colors hover:bg-background/80"
-          aria-label="Changer le thème de la carte"
-        >
-          {mapTheme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-        </button>
+        <>
+          <button
+            onClick={(e) => {
+                e.stopPropagation();
+                onGoBackToRadar();
+            }}
+            className="absolute top-4 left-4 z-[1000] w-8 h-8 rounded-full bg-background/50 backdrop-blur-sm border border-white/20 text-white flex items-center justify-center transition-colors hover:bg-background/80"
+            aria-label="Retour au radar"
+          >
+            <RadarIcon className="w-4 h-4" />
+          </button>
+          <button
+            onClick={(e) => {
+                e.stopPropagation();
+                onMapThemeToggle();
+            }}
+            className="absolute top-4 right-4 z-[1000] w-8 h-8 rounded-full bg-background/50 backdrop-blur-sm border border-white/20 text-white flex items-center justify-center transition-colors hover:bg-background/80"
+            aria-label="Changer le thème de la carte"
+          >
+            {mapTheme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+          </button>
+        </>
       )}
     </div>
   );
