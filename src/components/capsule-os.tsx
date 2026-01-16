@@ -53,40 +53,37 @@ export default function CapsuleOS() {
   // Set up geolocation tracking
   useEffect(() => {
     let watchId: number | null = null;
-    let initialLocationSet = false;
-
-    const handleLocationSuccess = (position: GeolocationPosition) => {
-      setUserLocation(position.coords);
-      setLocationError(null);
-      initialLocationSet = true;
-    };
-
-    const handleLocationError = (error: GeolocationPositionError) => {
-      let message = "Une erreur de géolocalisation est survenue.";
-      if (error.code === error.PERMISSION_DENIED) {
-        message = "Accès à la localisation refusé.";
-        console.log(`Geolocation Info: ${message} (${error.message})`);
-      } else if (error.code === error.TIMEOUT) {
-        message = "Le service de géolocalisation a mis trop de temps à répondre.";
-        console.log(`Geolocation Info: ${message} (${error.message})`);
-      } else {
-         console.error(`Geolocation error:`, error.message);
-      }
-      
-      setLocationError(message);
-
-      if (!initialLocationSet) {
-        setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
-        toast({
-          variant: "destructive",
-          title: "Erreur de localisation",
-          description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
-        });
-        initialLocationSet = true;
-      }
-    };
-    
     if (navigator.geolocation) {
+      const handleLocationSuccess = (position: GeolocationPosition) => {
+        setUserLocation(position.coords);
+        setLocationError(null);
+      };
+
+      const handleLocationError = (error: GeolocationPositionError) => {
+        let message = "Une erreur de géolocalisation est survenue.";
+        if (error.code === error.PERMISSION_DENIED) {
+          message = "Accès à la localisation refusé.";
+          console.log(`Geolocation Info: ${message} (${error.message})`);
+        } else if (error.code === error.TIMEOUT) {
+          message = "Le service de géolocalisation a mis trop de temps à répondre.";
+           console.log(`Geolocation Info: ${message} (${error.message})`);
+        } else {
+           console.error(`Geolocation error:`, error.message);
+        }
+        setLocationError(message);
+
+        // Fallback to default location only if we don't have a location yet
+        setUserLocation(currentLocation => {
+          if (currentLocation) return currentLocation;
+          toast({
+            variant: "destructive",
+            title: "Erreur de localisation",
+            description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
+          });
+          return { latitude: 48.8566, longitude: 2.3522 };
+        });
+      };
+      
       watchId = navigator.geolocation.watchPosition(
         handleLocationSuccess,
         handleLocationError,
@@ -94,15 +91,12 @@ export default function CapsuleOS() {
       );
     } else {
       setLocationError('La géolocalisation n\'est pas supportée.');
-       if (!initialLocationSet) {
-        setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
-        toast({
-          variant: "destructive",
-          title: "Erreur de compatibilité",
-          description: "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
-        });
-        initialLocationSet = true;
-      }
+      setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+      toast({
+        variant: "destructive",
+        title: "Erreur de compatibilité",
+        description: "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
+      });
     }
 
     return () => {
@@ -117,7 +111,6 @@ export default function CapsuleOS() {
     if (!userLocation || !dragonBalls) return;
 
     dragonBalls.forEach((ball, index) => {
-      // If the ball is not already collected
       if (!collectedBalls[index]) {
         const distance = getDistance(
           userLocation.latitude,
@@ -126,7 +119,6 @@ export default function CapsuleOS() {
           ball.lng
         );
 
-        // Check if the user is within the collection radius
         if (distance <= stats.collectRadius) {
           setCollectedBalls(prev => {
             const newCollected = [...prev];
@@ -137,7 +129,6 @@ export default function CapsuleOS() {
             title: "Dragon Ball trouvée !",
             description: `Vous avez collecté la Dragon Ball à ${index + 1} étoile(s) !`,
           });
-          // If this was the selected ball, deselect it as it's now collected.
           if(selectedBallIndex === index) {
             setSelectedBallIndex(null);
           }
@@ -232,7 +223,7 @@ export default function CapsuleOS() {
   };
 
   const distanceToSelectedBall =
-    selectedBallIndex !== null && dragonBalls && userLocation
+    selectedBallIndex !== null && dragonBalls && userLocation && !collectedBalls[selectedBallIndex]
       ? getDistance(
           userLocation.latitude,
           userLocation.longitude,

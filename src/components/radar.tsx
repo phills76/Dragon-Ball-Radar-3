@@ -9,11 +9,14 @@ import 'leaflet/dist/leaflet.css';
 import React from 'react';
 import { Sun, Moon, Radar as RadarIcon } from "lucide-react";
 
-// Dynamically import to prevent SSR issues with Leaflet
-const MapContainer = dynamic(() => import('react-leaflet-v4').then(mod => mod.MapContainer), { ssr: false });
-const TileLayer = dynamic(() => import('react-leaflet-v4').then(mod => mod.TileLayer), { ssr: false });
-const Marker = dynamic(() => import('react-leaflet-v4').then(mod => mod.Marker), { ssr: false });
-const Popup = dynamic(() => import('react-leaflet-v4').then(mod => mod.Popup), { ssr: false });
+// Dynamically import MapView to prevent SSR issues with Leaflet
+const MapView = dynamic(
+  () => import('./map-view').then(mod => mod.MapView), 
+  { 
+    ssr: false,
+    loading: () => <div className="w-full h-full rounded-full bg-black flex items-center justify-center text-white"><RadarIcon className="w-8 h-8 animate-spin" /></div>
+  }
+);
 
 interface RadarProps {
   isLoading: boolean;
@@ -44,8 +47,6 @@ function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number
   return (brng + 360) % 360;
 }
 
-
-// --- Component Definitions moved to top-level for stability ---
 
 type RadarViewProps = Pick<RadarProps, 'isLoading' | 'dragonBalls' | 'collectedBalls' | 'userLocation' | 'onSelectBall' | 'selectedBallIndex' | 'zoomDistance'>;
 
@@ -127,78 +128,16 @@ const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSel
   )
 }
 
-type MapViewProps = Pick<RadarProps, 'userLocation' | 'dragonBalls' | 'collectedBalls' | 'mapTheme' | 'onSelectBall' | 'selectedBallIndex'>;
-
-const MapView = ({ userLocation, dragonBalls, collectedBalls, mapTheme, onSelectBall, selectedBallIndex }: MapViewProps) => {
-  if (!userLocation) return <div className="text-center w-full h-full flex items-center justify-center bg-black rounded-full">En attente du GPS...</div>;
-  
-  const L = require('leaflet');
-  
-  const userIcon = new L.DivIcon({
-      html: `<div class="relative flex items-center justify-center"><div class="w-4 h-4 bg-blue-500 rounded-full shadow-[0_0_8px_#3b82f6] animate-ping"></div><div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-person-standing"><circle cx="12" cy="5" r="1"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/></svg></div></div>`,
-      className: '',
-      iconSize: [24, 24],
-      iconAnchor: [12, 12]
-    });
-    
-  const dragonBallMapIcon = (starCount: number, isSelected: boolean) => new L.DivIcon({
-        html: `<div class="relative aspect-square w-8 h-8 transition-all duration-300 ${isSelected ? 'scale-125' : ''}" style="filter: drop-shadow(0 0 5px ${isSelected ? 'hsl(var(--primary))' : 'transparent'});"><svg viewBox="0 0 100 100" class="w-full h-full filter drop-shadow-lg"><defs><radialGradient id="grad-map" cx="30%" cy="30%" r="70%" fx="30%" fy="30%"><stop offset="0%" style="stop-color:hsl(45, 100%, 75%);stop-opacity:1"></stop><stop offset="100%" style="stop-color:hsl(28, 100%, 50%);stop-opacity:1"></stop></radialGradient></defs><circle cx="50" cy="50" r="48" fill="url(#grad-map)" stroke="#A04000" stroke-width="4"></circle><text x="50" y="65" font-size="50" text-anchor="middle" fill="#E53935" font-family="Orbitron, sans-serif" font-weight="900">${starCount}</text></svg></div>`,
-        className: 'bg-transparent border-0',
-        iconSize: [32, 32],
-        iconAnchor: [16, 16],
-    });
-
-  const lightTileUrl = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
-  const darkTileUrl = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-  const tileUrl = mapTheme === 'light' ? lightTileUrl : darkTileUrl;
-
-  return (
-    <MapContainer 
-        center={[userLocation.latitude, userLocation.longitude]} 
-        zoom={15} 
-        style={{ height: '100%', width: '100%' }} 
-        className="rounded-full"
-        zoomControl={false}
-        attributionControl={false}
-    >
-      <TileLayer url={tileUrl} />
-      
-      <Marker position={[userLocation.latitude, userLocation.longitude]} icon={userIcon}>
-        <Popup>Votre position</Popup>
-      </Marker>
-
-      {dragonBalls?.map((ball, index) => {
-        if (collectedBalls[index]) return null; // Don't render collected balls on map
-        return (
-          <Marker 
-            key={index} 
-            position={[ball.lat, ball.lng]} 
-            icon={dragonBallMapIcon(index + 1, selectedBallIndex === index)}
-            eventHandlers={{
-                click: (e) => {
-                    L.DomEvent.stopPropagation(e);
-                    onSelectBall(index);
-                },
-            }}
-          >
-          </Marker>
-        )
-      })}
-    </MapContainer>
-  );
-};
-
-
 export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, onRadarClick, onGoBackToRadar, zoomDistance, isMapView, mapTheme, onMapThemeToggle }: RadarProps) {
   return (
     <div
       className={cn(
         "relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center transition-all duration-500",
         "bg-zinc-900 rounded-full border-4 border-zinc-700/50 shadow-2xl shadow-zinc-950/50 p-2",
-        !isMapView && "cursor-pointer" // Le radar est cliquable uniquement si ce n'est pas la vue carte
+        !isMapView && "cursor-pointer"
       )}
       aria-label="Radar"
-      onClick={!isMapView ? onRadarClick : undefined} // Le clic ne fonctionne que sur la vue radar
+      onClick={!isMapView ? onRadarClick : undefined}
     >
       {isMapView ? (
         <div className="w-full h-full rounded-full overflow-hidden border-2 border-primary">
