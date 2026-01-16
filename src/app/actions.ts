@@ -35,7 +35,7 @@ function findDragonBalls_mock(input: DragonBallPlacementInput): DragonBallPlacem
         const lng = center.lng + (r * Math.sin(theta)) / Math.cos(center.lat * Math.PI / 180);
 
         locations.push({
-            name: `Lieu de test #${i}`,
+            name: `Lieu Mystérieux #${i}`,
             lat: lat,
             lng: lng,
         });
@@ -57,13 +57,14 @@ function handleAIError(error: unknown) {
     const originalMessage = error.message.toLowerCase();
 
     if (originalMessage.includes('api key not valid')) {
-      errorMessage = `AI Error: The API key is invalid. Please check your GEMINI_API_KEY environment variable.`;
+       errorMessage = `AI Error: The API key is invalid. Please check your GEMINI_API_KEY environment variable.`;
     } else if (originalMessage.includes('permission denied') || originalMessage.includes('api not enabled')) {
-      errorMessage = `AI Error: Permission Denied. It seems the 'Generative Language API' is not enabled for your project. Please enable it in your Google project settings.`;
+       errorMessage = `AI Error: Permission Denied or API not enabled. It seems the 'Generative Language API' is not enabled.`;
     } else if (originalMessage.includes('billing') || originalMessage.includes('billing account')) {
-       errorMessage = `AI Error: Billing issue. This is a Google Cloud error. Please ensure your project is linked to an active billing account.`;
+       errorMessage = `AI Error: Billing issue. Please ensure your project is linked to an active billing account.`;
+    } else if (originalMessage.includes('model not found') || originalMessage.includes('not_found')) {
+       errorMessage = `AI Error: Model not found. This means the model ('gemini-pro') is not available for your API key. Please go to aistudio.google.com, ensure your API key is active and correctly copied into your environment variables.`;
     } else {
-      // Keep a generic but informative message for other cases
       errorMessage = `AI Error: ${error.message}`;
     }
   }
