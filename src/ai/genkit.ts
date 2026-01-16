@@ -4,14 +4,12 @@ import {googleAI} from '@genkit-ai/google-genai';
 
 // Reset to the simplest and most stable configuration.
 // The '404 Not Found' issue is likely external (API Key or Google Cloud project configuration).
-// Models to try if 'gemini-1.5-flash-latest' fails after checking Cloud config:
-// - gemini-1.0-pro
-// - gemini-pro
+// We set a stable model name. If this fails, the user must check their cloud config.
 export const ai = genkit({
   plugins: [
     googleAI({
       apiKey: process.env.GEMINI_API_KEY,
     }),
   ],
-  model: googleAI.model('gemini-1.5-flash-latest'),
+  model: 'gemini-1.5-flash-latest',
 });

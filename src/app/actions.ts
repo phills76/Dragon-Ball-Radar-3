@@ -1,12 +1,40 @@
 
 'use server';
 
-// The AI flow is no longer used, we are now generating mock data locally.
-// import { dragonBallPlacement } from '@/ai/flows/dragon-ball-placement';
+import { dragonBallPlacement } from '@/ai/flows/dragon-ball-placement';
 import type {
   DragonBallPlacementInput,
   DragonBallPlacementOutput,
 } from '@/ai/types';
+
+/**
+ * Calls the AI flow to find and place the Dragon Balls.
+ * @param input - The input data containing the center and radius of the search.
+ * @returns A promise that resolves with the locations of the Dragon Balls.
+ */
+async function findDragonBalls_AI(
+  input: DragonBallPlacementInput
+): Promise<DragonBallPlacementOutput> {
+  console.log(
+    `[AI] Searching for Dragon Balls within a ${input.radiusKm}km radius around [${input.center.lat}, ${input.center.lng}]`
+  );
+  try {
+    const locations = await dragonBallPlacement(input);
+    if (!locations || locations.length !== 7) {
+      throw new Error('The AI failed to return exactly 7 Dragon Balls.');
+    }
+    console.log('[AI] Locations found:', locations);
+    return locations;
+  } catch (error) {
+    console.error('Error while searching for Dragon Balls:', error);
+    if (error instanceof Error && error.message.includes('404 Not Found')) {
+       throw new Error(`AI Error: Model not found. Please check that the Gemini API is enabled in your Google Cloud project, that a billing account is linked, and that your API key has the correct permissions.`);
+    } else if (error instanceof Error) {
+       throw new Error(`AI Error: ${error.message}`);
+    }
+    throw new Error('An unknown error occurred while calling the AI.');
+  }
+}
 
 /**
  * MOCK FUNCTION: Generates fake Dragon Ball locations locally for testing purposes.
@@ -14,7 +42,7 @@ import type {
  * @param input - The input data containing the center and radius of the search.
  * @returns A promise that resolves with the mock locations of the Dragon Balls.
  */
-export async function findDragonBalls(
+async function findDragonBalls_Mock(
   input: DragonBallPlacementInput
 ): Promise<DragonBallPlacementOutput> {
   console.log(
@@ -64,4 +92,20 @@ export async function findDragonBalls(
 
   console.log('[MOCK] Locations generated:', locations);
   return locations;
+}
+
+
+/**
+ * Main dispatcher function.
+ * Checks the USE_MOCK_AI environment variable to decide whether to call
+ * the real AI or the local mock function.
+ */
+export async function findDragonBalls(
+  input: DragonBallPlacementInput
+): Promise<DragonBallPlacementOutput> {
+  if (process.env.USE_MOCK_AI === 'true') {
+    return findDragonBalls_Mock(input);
+  } else {
+    return findDragonBalls_AI(input);
+  }
 }
