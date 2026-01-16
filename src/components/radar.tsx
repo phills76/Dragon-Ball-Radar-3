@@ -175,7 +175,8 @@ const MapView = ({ userLocation, dragonBalls, collectedBalls, mapTheme, onSelect
             position={[ball.lat, ball.lng]} 
             icon={dragonBallMapIcon(index + 1, selectedBallIndex === index)}
             eventHandlers={{
-                click: () => {
+                click: (e) => {
+                    L.DomEvent.stopPropagation(e);
                     onSelectBall(index);
                 },
             }}
