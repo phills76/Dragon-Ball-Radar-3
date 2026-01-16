@@ -58,6 +58,8 @@ async function findDragonBalls_AI(
   } catch (error) {
     console.error('Original error while searching for Dragon Balls:', error);
     handleAIError(error);
+    // This line will not be reached because handleAIError throws, but it's good practice for type safety.
+    throw error;
   }
 }
 
