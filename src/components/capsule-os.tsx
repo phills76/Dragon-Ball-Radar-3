@@ -67,57 +67,58 @@ export default function CapsuleOS() {
 
   useEffect(() => {
     let watchId: number | null = null;
-    
-    if (!navigator.geolocation) {
-        setLocationError("La géolocalisation n'est pas supportée.");
-        setCurrentUserLocation({ latitude: 48.8566, longitude: 2.3522 });
-        toast({
-            variant: "destructive",
-            title: "Erreur de compatibilité",
-            description: "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
-        });
-        return;
-    }
 
     const handleLocationSuccess = (position: GeolocationPosition) => {
-        setCurrentUserLocation(position.coords);
-        setLocationError(null);
+      setCurrentUserLocation(position.coords);
+      setLocationError(null);
     };
 
     const handleLocationError = (error: GeolocationPositionError) => {
-        let message = "Une erreur de géolocalisation est survenue.";
-        if (error.code === error.PERMISSION_DENIED) {
-            message = "Accès à la localisation refusé.";
-        } else if (error.code === error.TIMEOUT) {
-            message = "Le service de géolocalisation a mis trop de temps à répondre.";
-        }
-        setLocationError(message);
+      let message = 'Une erreur de géolocalisation est survenue.';
+      if (error.code === error.PERMISSION_DENIED) {
+        message = 'Accès à la localisation refusé.';
+      } else if (error.code === error.TIMEOUT) {
+        message = 'Le service de géolocalisation a mis trop de temps à répondre.';
+      }
+      setLocationError(message);
 
-        setCurrentUserLocation(currentLocation => {
-            if (currentLocation === null) {
-                toast({
-                    variant: "destructive",
-                    title: "Erreur de localisation",
-                    description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
-                });
-                return { latitude: 48.8566, longitude: 2.3522 };
-            }
-            return currentLocation;
+      if (currentUserLocation === null) {
+        setCurrentUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+        toast({
+          variant: 'destructive',
+          title: 'Erreur de localisation',
+          description:
+            "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
         });
+      }
     };
-    
+
+    if (!navigator.geolocation) {
+      if (currentUserLocation === null) {
+        setLocationError("La géolocalisation n'est pas supportée.");
+        setCurrentUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+        toast({
+          variant: 'destructive',
+          title: 'Erreur de compatibilité',
+          description:
+            "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
+        });
+      }
+      return;
+    }
+
     watchId = navigator.geolocation.watchPosition(
-        handleLocationSuccess,
-        handleLocationError,
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      handleLocationSuccess,
+      handleLocationError,
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
 
     return () => {
-        if (watchId !== null) {
-            navigator.geolocation.clearWatch(watchId);
-        }
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+      }
     };
-  }, [toast]);
+  }, [toast, currentUserLocation]);
 
   useEffect(() => {
     if (!currentUserLocation || !dragonBalls) return;
