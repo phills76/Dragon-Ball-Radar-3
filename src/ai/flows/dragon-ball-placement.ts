@@ -28,7 +28,6 @@ const placementPrompt = ai.definePrompt(
     3. ONLY CHOOSE PUBLIC AND EASILY ACCESSIBLE PLACES. Examples: parks, squares, monuments, museums, train stations, etc.
     4. ABSOLUTELY AVOID: private properties, dangerous areas (highways, railway tracks), and any body of water (rivers, lakes, seas, oceans).
     5. Vary the locations, do not put them all in the same place.
-    6. Ensure the final output is a valid JSON array of 7 objects conforming to the output schema.
   `,
   },
 );
@@ -41,10 +40,9 @@ const dragonBallPlacementFlow = ai.defineFlow(
   },
   async (input) => {
     const {output} = await placementPrompt(input);
-  
-    if (!output || output.length !== 7) {
-      console.error('AI response:', output);
-      throw new Error('The AI failed to return exactly 7 Dragon Balls.');
+    // The schema now enforces the length of 7, so this check is redundant but kept as a safeguard.
+    if (!output) {
+      throw new Error('The AI failed to return a valid output.');
     }
     return output;
   }

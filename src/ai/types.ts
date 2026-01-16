@@ -25,7 +25,11 @@ export const DragonBallLocationSchema = z.object({
 });
 
 // Output schema for the set of Dragon Balls
-export const DragonBallPlacementOutputSchema = z.array(DragonBallLocationSchema);
+// Enforcing exactly 7 elements at the schema level for robustness.
+export const DragonBallPlacementOutputSchema = z
+  .array(DragonBallLocationSchema)
+  .length(7, 'Must return exactly 7 Dragon Balls.');
+  
 export type DragonBallPlacementOutput = z.infer<
   typeof DragonBallPlacementOutputSchema
 >;
