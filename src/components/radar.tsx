@@ -11,7 +11,6 @@ import React from 'react';
 import { Sun, Moon, Radar as RadarIcon } from "lucide-react";
 import L from 'leaflet';
 
-// Dynamically import MapView to prevent SSR issues with Leaflet
 const MapView = dynamic(
   () => import('./map-view').then(mod => mod.MapView), 
   { 
@@ -24,7 +23,8 @@ interface RadarProps {
   isLoading: boolean;
   dragonBalls: DragonBallPlacementOutput | null;
   collectedBalls: boolean[];
-  userLocation: { latitude: number; longitude: number } | null;
+  scanCenter: { latitude: number; longitude: number } | null;
+  currentUserLocation: { latitude: number; longitude: number } | null;
   onSelectBall: (index: number | null) => void;
   selectedBallIndex: number | null;
   onRadarClick: () => void;
@@ -49,10 +49,34 @@ function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number
   return (brng + 360) % 360;
 }
 
+type RadarViewProps = Pick<RadarProps, 'isLoading' | 'dragonBalls' | 'collectedBalls' | 'scanCenter' | 'currentUserLocation' | 'onSelectBall' | 'selectedBallIndex' | 'zoomDistance'>;
 
-type RadarViewProps = Pick<RadarProps, 'isLoading' | 'dragonBalls' | 'collectedBalls' | 'userLocation' | 'onSelectBall' | 'selectedBallIndex' | 'zoomDistance'>;
+const RadarView = ({ isLoading, dragonBalls, collectedBalls, scanCenter, currentUserLocation, onSelectBall, selectedBallIndex, zoomDistance }: RadarViewProps) => {
+  const PlayerDot = () => {
+    if (!currentUserLocation || !scanCenter) return null;
 
-const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, zoomDistance }: RadarViewProps) => {
+    const bearing = calculateBearing(scanCenter.latitude, scanCenter.longitude, currentUserLocation.latitude, currentUserLocation.longitude);
+    const distance = getDistance(scanCenter.latitude, scanCenter.longitude, currentUserLocation.latitude, currentUserLocation.longitude);
+    const radarDisplayDistance = Math.min(95, (distance / zoomDistance) * 90);
+    const x = 50 + radarDisplayDistance * 0.5 * Math.sin(bearing * Math.PI / 180);
+    const y = 50 - radarDisplayDistance * 0.5 * Math.cos(bearing * Math.PI / 180);
+
+    if (distance > zoomDistance) return null;
+
+    return (
+       <div
+        className="absolute w-3 h-3 z-20"
+        style={{ left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -50%)' }}
+        aria-label="Votre position"
+      >
+        <div className="relative flex items-center justify-center w-full h-full">
+            <div className="absolute w-full h-full bg-blue-500 rounded-full animate-ping opacity-75 shadow-[0_0_8px_#3b82f6]"></div>
+            <div className="w-2/3 h-2/3 bg-blue-400 rounded-full border-2 border-white"></div>
+        </div>
+      </div>
+    );
+  };
+  
   return (
     <>
       <div 
@@ -90,12 +114,14 @@ const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSel
             <div className="w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_hsl(var(--primary))] animate-[ping_1.5s_ease-out_infinite]" />
             <div className="absolute top-0 left-0 w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_hsl(var(--primary))]" />
         </div>
+        
+        <PlayerDot />
 
-        {dragonBalls && userLocation && dragonBalls.map((ball, index) => {
-          if (collectedBalls[index]) return null; // Don't render collected balls
+        {dragonBalls && scanCenter && dragonBalls.map((ball, index) => {
+          if (collectedBalls[index]) return null;
 
-          const bearing = calculateBearing(userLocation.latitude, userLocation.longitude, ball.lat, ball.lng);
-          const distance = getDistance(userLocation.latitude, userLocation.longitude, ball.lat, ball.lng);
+          const bearing = calculateBearing(scanCenter.latitude, scanCenter.longitude, ball.lat, ball.lng);
+          const distance = getDistance(scanCenter.latitude, scanCenter.longitude, ball.lat, ball.lng);
           const radarDisplayDistance = Math.min(95, (distance / zoomDistance) * 90);
           const x = 50 + radarDisplayDistance * 0.5 * Math.sin(bearing * Math.PI / 180);
           const y = 50 - radarDisplayDistance * 0.5 * Math.cos(bearing * Math.PI / 180);
@@ -130,7 +156,7 @@ const RadarView = ({ isLoading, dragonBalls, collectedBalls, userLocation, onSel
   )
 }
 
-export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, onSelectBall, selectedBallIndex, onRadarClick, onGoBackToRadar, zoomDistance, isMapView, mapTheme, onMapThemeToggle }: RadarProps) {
+export function Radar({ isLoading, dragonBalls, collectedBalls, scanCenter, currentUserLocation, onSelectBall, selectedBallIndex, onRadarClick, onGoBackToRadar, zoomDistance, isMapView, mapTheme, onMapThemeToggle }: RadarProps) {
   return (
     <div
       className={cn(
@@ -144,7 +170,7 @@ export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, on
       {isMapView ? (
         <div className="w-full h-full rounded-full overflow-hidden border-2 border-primary">
             <MapView 
-              userLocation={userLocation} 
+              userLocation={currentUserLocation} 
               dragonBalls={dragonBalls} 
               collectedBalls={collectedBalls} 
               mapTheme={mapTheme}
@@ -157,7 +183,8 @@ export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, on
           isLoading={isLoading}
           dragonBalls={dragonBalls}
           collectedBalls={collectedBalls}
-          userLocation={userLocation}
+          scanCenter={scanCenter}
+          currentUserLocation={currentUserLocation}
           onSelectBall={onSelectBall}
           selectedBallIndex={selectedBallIndex}
           zoomDistance={zoomDistance}

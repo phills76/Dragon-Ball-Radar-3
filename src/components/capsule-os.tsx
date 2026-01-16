@@ -13,6 +13,17 @@ import { findDragonBalls } from '@/app/actions';
 import type { DragonBallPlacementOutput } from '@/ai/types';
 import { DragonBallInfo } from './dragon-ball-info';
 import { getDistance } from '@/lib/geolocation';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 
 type PlayerStats = {
   race: string;
@@ -37,7 +48,8 @@ export default function CapsuleOS() {
   const [dragonBalls, setDragonBalls] = useState<DragonBallPlacementOutput | null>(null);
   const [collectedBalls, setCollectedBalls] = useState(Array(7).fill(false));
   const [isShenronSanctuaryOpen, setIsShenronSanctuaryOpen] = useState(false);
-  const [userLocation, setUserLocation] = useState<GeolocationCoords | null>(null);
+  const [scanCenter, setScanCenter] = useState<GeolocationCoords | null>(null);
+  const [currentUserLocation, setCurrentUserLocation] = useState<GeolocationCoords | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [selectedBallIndex, setSelectedBallIndex] = useState<number | null>(null);
   const [zoomLevel, setZoomLevel] = useState(0);
@@ -46,27 +58,29 @@ export default function CapsuleOS() {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
+  const [isRangeChangeConfirmOpen, setRangeChangeConfirmOpen] = useState(false);
+  const [pendingRange, setPendingRange] = useState<string | null>(null);
+
   const zoomDistances = useMemo(() => zoomLevelsConfig[satelliteRange], [satelliteRange]);
   const isMapView = zoomLevel === zoomDistances.length;
   const currentZoomDistance = zoomDistances[zoomLevel];
 
-  // Set up geolocation tracking. This now runs only once and is stable.
   useEffect(() => {
     let watchId: number | null = null;
     
     if (!navigator.geolocation) {
         setLocationError("La géolocalisation n'est pas supportée.");
-        setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+        setCurrentUserLocation({ latitude: 48.8566, longitude: 2.3522 });
         toast({
             variant: "destructive",
             title: "Erreur de compatibilité",
             description: "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
         });
-        return; // Exit early
+        return;
     }
 
     const handleLocationSuccess = (position: GeolocationPosition) => {
-        setUserLocation(position.coords);
+        setCurrentUserLocation(position.coords);
         setLocationError(null);
     };
 
@@ -79,10 +93,7 @@ export default function CapsuleOS() {
         }
         setLocationError(message);
 
-        // Use the functional form of setState to check the PREVIOUS state.
-        // This avoids the stale closure problem and ensures we only set the default
-        // location if we truly never had one.
-        setUserLocation(currentLocation => {
+        setCurrentUserLocation(currentLocation => {
             if (currentLocation === null) {
                 toast({
                     variant: "destructive",
@@ -91,7 +102,6 @@ export default function CapsuleOS() {
                 });
                 return { latitude: 48.8566, longitude: 2.3522 };
             }
-            // If we already have a location, don't change it on error.
             return currentLocation;
         });
     };
@@ -102,20 +112,15 @@ export default function CapsuleOS() {
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
 
-    // Cleanup function to clear the watch when the component unmounts.
     return () => {
         if (watchId !== null) {
             navigator.geolocation.clearWatch(watchId);
         }
     };
-  // The empty dependency array `[]` ensures this effect runs only once.
-  // We've made the inner functions safe so they don't need to be dependencies.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [toast]);
 
-  // Check for ball collection when user location or dragon balls change
   useEffect(() => {
-    if (!userLocation || !dragonBalls) return;
+    if (!currentUserLocation || !dragonBalls) return;
 
     const newCollected = [...collectedBalls];
     let ballCollectedThisCheck = false;
@@ -123,8 +128,8 @@ export default function CapsuleOS() {
     dragonBalls.forEach((ball, index) => {
       if (!newCollected[index]) {
         const distance = getDistance(
-          userLocation.latitude,
-          userLocation.longitude,
+          currentUserLocation.latitude,
+          currentUserLocation.longitude,
           ball.lat,
           ball.lng
         );
@@ -146,13 +151,13 @@ export default function CapsuleOS() {
     if (ballCollectedThisCheck) {
         setCollectedBalls(newCollected);
     }
-  }, [userLocation, dragonBalls, collectedBalls, stats.collectRadius, toast, selectedBallIndex]);
+  }, [currentUserLocation, dragonBalls, collectedBalls, stats.collectRadius, toast, selectedBallIndex]);
 
 
   const allBallsCollected = collectedBalls.every(Boolean);
 
   const handleSearch = () => {
-    if (!userLocation) {
+    if (!currentUserLocation) {
       toast({
         variant: 'destructive',
         title: 'Localisation introuvable',
@@ -167,9 +172,10 @@ export default function CapsuleOS() {
     });
 
     startTransition(async () => {
+      setScanCenter(currentUserLocation);
       try {
         const locations = await findDragonBalls({
-          center: { lat: userLocation.latitude, lng: userLocation.longitude },
+          center: { lat: currentUserLocation.latitude, lng: currentUserLocation.longitude },
           radiusKm: parseInt(satelliteRange, 10),
         });
 
@@ -212,14 +218,28 @@ export default function CapsuleOS() {
     setCollectedBalls(Array(7).fill(false));
     setSelectedBallIndex(null);
     setZoomLevel(0);
+    setScanCenter(null);
     toast({ title: 'Le jeu a été réinitialisé.' });
   };
-
-  const handleRangeChange = (newRange: string) => {
+  
+  const performRangeChange = (newRange: string) => {
     setSatelliteRange(newRange);
     setZoomLevel(0);
     setDragonBalls(null);
+    setCollectedBalls(Array(7).fill(false));
+    setSelectedBallIndex(null);
+    setScanCenter(null);
   };
+
+  const handleRangeChange = (newRange: string) => {
+    if (dragonBalls && newRange !== satelliteRange) {
+        setPendingRange(newRange);
+        setRangeChangeConfirmOpen(true);
+    } else if (!dragonBalls) {
+        performRangeChange(newRange);
+    }
+  };
+
 
   const handleSelectBall = (index: number | null) => {
     if (selectedBallIndex === index) {
@@ -234,10 +254,10 @@ export default function CapsuleOS() {
   };
 
   const distanceToSelectedBall =
-    selectedBallIndex !== null && dragonBalls && userLocation && !collectedBalls[selectedBallIndex]
+    selectedBallIndex !== null && dragonBalls && currentUserLocation && !collectedBalls[selectedBallIndex]
       ? getDistance(
-          userLocation.latitude,
-          userLocation.longitude,
+          currentUserLocation.latitude,
+          currentUserLocation.longitude,
           dragonBalls[selectedBallIndex].lat,
           dragonBalls[selectedBallIndex].lng
         )
@@ -254,7 +274,8 @@ export default function CapsuleOS() {
               isLoading={isPending}
               dragonBalls={dragonBalls}
               collectedBalls={collectedBalls}
-              userLocation={userLocation}
+              scanCenter={scanCenter}
+              currentUserLocation={currentUserLocation}
               onSelectBall={handleSelectBall}
               selectedBallIndex={selectedBallIndex}
               onRadarClick={handleRadarClick}
@@ -294,6 +315,25 @@ export default function CapsuleOS() {
       </div>
 
       <ShenronSanctuary isOpen={isShenronSanctuaryOpen} onClose={resetGame} />
+
+      <AlertDialog open={isRangeChangeConfirmOpen} onOpenChange={setRangeChangeConfirmOpen}>
+          <AlertDialogContent>
+              <AlertDialogHeader>
+                  <AlertDialogTitle>Changer de portée ?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                      Si vous changez la portée du satellite, les Dragon Balls actuelles seront perdues et un nouveau balayage sera nécessaire. Êtes-vous sûr de vouloir continuer ?
+                  </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                  <AlertDialogCancel>Annuler</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => {
+                      if (pendingRange) {
+                          performRangeChange(pendingRange);
+                      }
+                  }}>Confirmer</AlertDialogAction>
+              </AlertDialogFooter>
+          </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
