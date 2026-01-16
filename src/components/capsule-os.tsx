@@ -53,7 +53,7 @@ export default function CapsuleOS() {
   const [locationError, setLocationError] = useState<string | null>(null);
   const [selectedBallIndex, setSelectedBallIndex] = useState<number | null>(null);
   const [zoomLevel, setZoomLevel] = useState(0);
-  const [mapTheme, setMapTheme] = useState<'light' | 'dark'>('dark');
+  const [mapTheme, setMapTheme] = useState<'light' | 'dark'>('light');
 
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
