@@ -24,10 +24,8 @@ function handleAIError(error: unknown) {
       errorMessage = `AI Error: Permission denied. Please ensure the Gemini API is enabled in your Google Cloud project and the API key has the correct permissions.`;
     } else if (originalMessage.includes('billing') || originalMessage.includes('billing account')) {
        errorMessage = `AI Error: Billing issue. Please ensure your Google Cloud project is linked to an active billing account.`;
-    } else if (originalMessage.includes('model is not found')) {
-      errorMessage = `AI Error: Model not found. The configured AI model may not be available in your region or for your project.`;
-    } else if (originalMessage.includes('404 not found')) {
-       errorMessage = `AI Error: Model not found. Please check that the Gemini API is enabled in your Google Cloud project, that a billing account is linked, and that your API key has the correct permissions.`;
+    } else if (originalMessage.includes('not_found') || originalMessage.includes('model not found') || originalMessage.includes('404 not found')) {
+       errorMessage = `AI Error: Model not found or unavailable. This is usually a configuration issue. Please verify the following in your Google Cloud project: 1) The Gemini API is enabled. 2) A billing account is active and linked. 3) The API key has the correct permissions.`;
     } else {
       // Keep a generic but informative message for other cases
       errorMessage = `AI Error: ${error.message}`;
