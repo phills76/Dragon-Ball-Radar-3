@@ -173,10 +173,10 @@ export function Radar({ isLoading, dragonBalls, collectedBalls, userLocation, on
       className={cn(
         "relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center transition-all duration-500",
         "bg-zinc-900 rounded-full border-4 border-zinc-700/50 shadow-2xl shadow-zinc-950/50 p-2",
-        "cursor-pointer" // Le radar est toujours cliquable
+        !isMapView && "cursor-pointer" // Le radar est cliquable uniquement si ce n'est pas la vue carte
       )}
       aria-label="Radar"
-      onClick={onRadarClick}
+      onClick={!isMapView ? onRadarClick : undefined} // Le clic ne fonctionne que sur la vue radar
     >
       {isMapView ? (
         <div className="w-full h-full rounded-full overflow-hidden border-2 border-primary">
