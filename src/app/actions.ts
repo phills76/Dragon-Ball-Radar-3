@@ -1,4 +1,3 @@
-
 'use server';
 
 import { dragonBallPlacement } from '@/ai/flows/dragon-ball-placement';
@@ -7,10 +6,49 @@ import type {
   DragonBallPlacementOutput,
 } from '@/ai/types';
 
+
+/**
+ * MOCK FUNCTION FOR DEVELOPMENT WORKAROUND
+ * This function generates fake, plausible Dragon Ball locations when the AI is unavailable
+ * or the API key is invalid. It allows the rest of the app to be tested.
+ */
+function findDragonBalls_mock(input: DragonBallPlacementInput): DragonBallPlacementOutput {
+    console.warn("*********************************************************************************");
+    console.warn("* AI WORKAROUND ACTIVATED: Using mock data for Dragon Ball locations.             *");
+    console.warn("* This is because your GEMINI_API_KEY is invalid or can't access the model.       *");
+    console.warn("* Please verify your key at aistudio.google.com to use real AI placement.         *");
+    console.warn("*********************************************************************************");
+    
+    const locations: DragonBallPlacementOutput = [];
+    const { center, radiusKm } = input;
+
+    // This is a very rough approximation to convert km to degrees for latitude/longitude
+    const radiusInDegrees = radiusKm / 111.32;
+
+    for (let i = 1; i <= 7; i++) {
+        // Generate a random point within a circle around the center
+        const r = radiusInDegrees * Math.sqrt(Math.random());
+        const theta = Math.random() * 2 * Math.PI;
+        
+        const lat = center.lat + r * Math.cos(theta);
+        // Adjust longitude offset based on latitude
+        const lng = center.lng + (r * Math.sin(theta)) / Math.cos(center.lat * Math.PI / 180);
+
+        locations.push({
+            name: `Lieu de test #${i}`,
+            lat: lat,
+            lng: lng,
+        });
+    }
+
+    return locations;
+}
+
+
 /**
  * Handles AI-related errors by analyzing the error message and throwing a new,
  * more user-friendly error with actionable advice.
- * @param error - The original error object.
+ * This is for errors OTHER THAN 'model not found', which is handled gracefully.
  */
 function handleAIError(error: unknown) {
   let errorMessage = "An unknown error occurred while calling the AI.";
@@ -24,9 +62,6 @@ function handleAIError(error: unknown) {
       errorMessage = `AI Error: Permission Denied. It seems the 'Generative Language API' is not enabled for your project. Please enable it in your Google project settings.`;
     } else if (originalMessage.includes('billing') || originalMessage.includes('billing account')) {
        errorMessage = `AI Error: Billing issue. This is a Google Cloud error. Please ensure your project is linked to an active billing account.`;
-    } else if (originalMessage.includes('not_found') || originalMessage.includes('model not found') || originalMessage.includes('404 not found')) {
-       // This is the most common error for AI Studio keys.
-       errorMessage = `AI Error: Model not found. This means the model ('gemini-pro') is not available for your API key. Please go to aistudio.google.com, ensure your API key is active and correctly copied into your environment variables.`;
     } else {
       // Keep a generic but informative message for other cases
       errorMessage = `AI Error: ${error.message}`;
@@ -46,9 +81,16 @@ function handleAIError(error: unknown) {
 export async function findDragonBalls(
   input: DragonBallPlacementInput
 ): Promise<DragonBallPlacementOutput> {
+  
+  // If the API key is completely missing, go straight to mock data.
+  if (!process.env.GEMINI_API_KEY) {
+      return findDragonBalls_mock(input);
+  }
+
   console.log(
     `[AI] Searching for Dragon Balls within a ${input.radiusKm}km radius around [${input.center.lat}, ${input.center.lng}]`
   );
+
   try {
     const locations = await dragonBallPlacement(input);
     if (!locations || locations.length !== 7) {
@@ -58,6 +100,14 @@ export async function findDragonBalls(
     console.log('[AI] Locations found:', locations);
     return locations;
   } catch (error) {
+    // If the API call fails because the model isn't found (the most common API key issue),
+    // instead of crashing, we'll use the mock function as a fallback.
+    // This unblocks development of the rest of the app.
+    if (error instanceof Error && (error.message.toLowerCase().includes('model not found') || error.message.toLowerCase().includes('not_found'))) {
+      return findDragonBalls_mock(input);
+    }
+    
+    // For any other type of error, we still want to show the error screen.
     console.error('Original error while searching for Dragon Balls:', error);
     handleAIError(error);
     // This line will not be reached because handleAIError throws, but it's good practice for type safety.
