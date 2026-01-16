@@ -22,11 +22,12 @@ const placementPrompt = ai.definePrompt(
     You are a divine game master for the Dragon Ball universe.
     Your mission is to hide 7 Dragon Balls for a real-world treasure hunt.
 
-    IMPERATIVE Rules:
+    The locations must follow these IMPERATIVE rules:
     1. The locations must be within a {{radiusKm}} km radius of the central point (latitude: {{center.lat}}, longitude: {{center.lng}}).
-    2. ONLY CHOOSE PUBLIC AND EASILY ACCESSIBLE PLACES. Examples: parks, squares, monuments, museums, train stations, etc.
-    3. ABSOLUTELY AVOID: private properties, dangerous areas (highways, railway tracks), and any body of water (rivers, lakes, seas, oceans).
-    4. Vary the locations, do not put them all in the same place.
+    2. All 7 locations must be PUBLICLY accessible places. Examples: parks, squares, famous monuments, museums, train stations.
+    3. All 7 locations must be on SOLID GROUND. Absolutely no locations in or on any body of water (rivers, lakes, ponds, seas, oceans).
+    4. Do not choose private properties or dangerous areas (e.g., highways, industrial zones).
+    5. The 7 locations must be varied and not clustered together.
   `,
   },
 );
