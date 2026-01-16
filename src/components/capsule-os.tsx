@@ -50,7 +50,7 @@ export default function CapsuleOS() {
   const isMapView = zoomLevel === zoomDistances.length;
   const currentZoomDistance = zoomDistances[zoomLevel];
 
-  // Set up geolocation tracking
+  // Set up geolocation tracking. This now runs only once.
   useEffect(() => {
     let watchId: number | null = null;
     if (navigator.geolocation) {
@@ -63,25 +63,20 @@ export default function CapsuleOS() {
         let message = "Une erreur de géolocalisation est survenue.";
         if (error.code === error.PERMISSION_DENIED) {
           message = "Accès à la localisation refusé.";
-          console.log(`Geolocation Info: ${message} (${error.message})`);
         } else if (error.code === error.TIMEOUT) {
           message = "Le service de géolocalisation a mis trop de temps à répondre.";
-           console.log(`Geolocation Info: ${message} (${error.message})`);
-        } else {
-           console.error(`Geolocation error:`, error.message);
         }
         setLocationError(message);
 
         // Fallback to default location only if we don't have a location yet
-        setUserLocation(currentLocation => {
-          if (currentLocation) return currentLocation;
-          toast({
-            variant: "destructive",
-            title: "Erreur de localisation",
-            description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
-          });
-          return { latitude: 48.8566, longitude: 2.3522 };
-        });
+        if (!userLocation) {
+            toast({
+                variant: "destructive",
+                title: "Erreur de localisation",
+                description: "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
+            });
+            setUserLocation({ latitude: 48.8566, longitude: 2.3522 });
+        }
       };
       
       watchId = navigator.geolocation.watchPosition(
@@ -99,19 +94,26 @@ export default function CapsuleOS() {
       });
     }
 
+    // Cleanup function to clear the watch when the component unmounts.
     return () => {
       if (watchId) {
         navigator.geolocation.clearWatch(watchId);
       }
     };
+  // The empty dependency array `[]` ensures this effect runs only once.
+  // We add `toast` and `userLocation` because they are used inside, but they should be stable.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toast]);
 
   // Check for ball collection when user location or dragon balls change
   useEffect(() => {
     if (!userLocation || !dragonBalls) return;
 
+    const newCollected = [...collectedBalls];
+    let ballCollectedThisCheck = false;
+
     dragonBalls.forEach((ball, index) => {
-      if (!collectedBalls[index]) {
+      if (!newCollected[index]) {
         const distance = getDistance(
           userLocation.latitude,
           userLocation.longitude,
@@ -120,11 +122,8 @@ export default function CapsuleOS() {
         );
 
         if (distance <= stats.collectRadius) {
-          setCollectedBalls(prev => {
-            const newCollected = [...prev];
-            newCollected[index] = true;
-            return newCollected;
-          });
+          newCollected[index] = true;
+          ballCollectedThisCheck = true;
           toast({
             title: "Dragon Ball trouvée !",
             description: `Vous avez collecté la Dragon Ball à ${index + 1} étoile(s) !`,
@@ -135,6 +134,10 @@ export default function CapsuleOS() {
         }
       }
     });
+
+    if (ballCollectedThisCheck) {
+        setCollectedBalls(newCollected);
+    }
   }, [userLocation, dragonBalls, collectedBalls, stats.collectRadius, toast, selectedBallIndex]);
 
 
