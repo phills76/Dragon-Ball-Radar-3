@@ -66,13 +66,18 @@ export default function CapsuleOS() {
 
   useEffect(() => {
     let watchId: number | null = null;
+    let isMounted = true;
 
     const handleLocationSuccess = (position: GeolocationPosition) => {
-      setCurrentUserLocation(position.coords);
-      setLocationError(null);
+      if(isMounted) {
+        setCurrentUserLocation(position.coords);
+        setLocationError(null);
+      }
     };
 
     const handleLocationError = (error: GeolocationPositionError) => {
+      if(!isMounted) return;
+      
       let message = 'Une erreur de géolocalisation est survenue.';
       if (error.code === error.PERMISSION_DENIED) {
         message = 'Accès à la localisation refusé.';
@@ -83,24 +88,28 @@ export default function CapsuleOS() {
 
       if (currentUserLocation === null) {
         setCurrentUserLocation({ latitude: 48.8566, longitude: 2.3522 });
-        toast({
-          variant: 'destructive',
-          title: 'Erreur de localisation',
-          description:
-            "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
+         startTransition(() => {
+            toast({
+              variant: 'destructive',
+              title: 'Erreur de localisation',
+              description:
+                "Impossible d'obtenir votre position. Le radar utilisera Paris comme point de départ.",
+            });
         });
       }
     };
 
     if (!navigator.geolocation) {
-      if (currentUserLocation === null) {
+       if (currentUserLocation === null) {
         setLocationError("La géolocalisation n'est pas supportée.");
         setCurrentUserLocation({ latitude: 48.8566, longitude: 2.3522 });
-        toast({
-          variant: 'destructive',
-          title: 'Erreur de compatibilité',
-          description:
-            "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
+        startTransition(() => {
+            toast({
+              variant: 'destructive',
+              title: 'Erreur de compatibilité',
+              description:
+                "La géolocalisation n'est pas supportée. Le radar utilisera Paris comme point de départ.",
+            });
         });
       }
       return;
@@ -113,11 +122,13 @@ export default function CapsuleOS() {
     );
 
     return () => {
+      isMounted = false;
       if (watchId !== null) {
         navigator.geolocation.clearWatch(watchId);
       }
     };
   }, [toast, currentUserLocation]);
+
 
   useEffect(() => {
     if (!currentUserLocation || !dragonBalls) return;
