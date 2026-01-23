@@ -10,6 +10,7 @@ import 'leaflet/dist/leaflet.css';
 import React from 'react';
 import { Sun, Moon, Radar as RadarIcon } from "lucide-react";
 import L from 'leaflet';
+import { DragonBallInfo } from "./dragon-ball-info";
 
 const MapView = dynamic(
   () => import('./map-view').then(mod => mod.MapView), 
@@ -34,6 +35,7 @@ interface RadarProps {
   isMapView: boolean;
   mapTheme: 'light' | 'dark';
   onMapThemeToggle: () => void;
+  distanceToSelectedBall: number | null;
 }
 
 function calculateBearing(lat1: number, lon1: number, lat2: number, lon2: number) {
@@ -131,7 +133,7 @@ const RadarView = ({ isLoading, dragonBalls, collectedBalls, currentUserLocation
   )
 }
 
-export function Radar({ isLoading, dragonBalls, collectedBalls, scanCenter, currentUserLocation, onSelectBall, selectedBallIndex, onRadarClick, onGoBackToRadar, zoomDistance, satelliteRangeInMeters, isMapView, mapTheme, onMapThemeToggle }: RadarProps) {
+export function Radar({ isLoading, dragonBalls, collectedBalls, scanCenter, currentUserLocation, onSelectBall, selectedBallIndex, onRadarClick, onGoBackToRadar, zoomDistance, satelliteRangeInMeters, isMapView, mapTheme, onMapThemeToggle, distanceToSelectedBall }: RadarProps) {
   return (
     <div
       className={cn(
@@ -189,6 +191,15 @@ export function Radar({ isLoading, dragonBalls, collectedBalls, scanCenter, curr
             {mapTheme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
           </button>
         </>
+      )}
+      {isMapView && selectedBallIndex !== null && dragonBalls && !collectedBalls[selectedBallIndex] && (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-[90%] z-[1200]">
+          <DragonBallInfo
+            ballNumber={selectedBallIndex + 1}
+            locationName={dragonBalls[selectedBallIndex].name}
+            distance={distanceToSelectedBall}
+          />
+        </div>
       )}
     </div>
   );

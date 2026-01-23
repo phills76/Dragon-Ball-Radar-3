@@ -298,8 +298,9 @@ export default function CapsuleOS() {
               isMapView={isMapView}
               mapTheme={mapTheme}
               onMapThemeToggle={handleMapThemeToggle}
+              distanceToSelectedBall={distanceToSelectedBall}
             />
-            {selectedBallIndex !== null && dragonBalls && !collectedBalls[selectedBallIndex] && (
+            {selectedBallIndex !== null && dragonBalls && !collectedBalls[selectedBallIndex] && !isMapView && (
               <DragonBallInfo
                 ballNumber={selectedBallIndex + 1}
                 locationName={dragonBalls[selectedBallIndex].name}
