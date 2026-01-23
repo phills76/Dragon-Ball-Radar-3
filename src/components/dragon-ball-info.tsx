@@ -18,7 +18,7 @@ function formatDistance(distance: number): string {
 
 export function DragonBallInfo({ ballNumber, locationName, distance }: DragonBallInfoProps) {
   return (
-    <div className="w-full max-w-sm p-3 mt-[-1rem] bg-black/40 backdrop-blur-xl border border-white/10 rounded-lg shadow-2xl animate-in fade-in-50 slide-in-from-bottom-5">
+    <div className="relative z-[1100] w-full max-w-sm p-3 mt-[-1rem] bg-black/40 backdrop-blur-xl border border-white/10 rounded-lg shadow-2xl animate-in fade-in-50 slide-in-from-bottom-5">
       <div className="flex items-center gap-3">
         <div className="flex-shrink-0">
           <DragonBallIcon starCount={ballNumber} isCollected={true} className="w-8 h-8" />
