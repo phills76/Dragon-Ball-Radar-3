@@ -150,7 +150,7 @@ export default function CapsuleOS() {
           ballCollectedThisCheck = true;
           toast({
             title: "Dragon Ball trouvée !",
-            description: `Vous avez collecté la Dragon Ball à ${index + 1} étoile(s) !`,
+            description: `Vous avez collecté la Dragon Ball à ${'${index + 1}'} étoile(s) !`,
           });
           if(selectedBallIndex === index) {
             setSelectedBallIndex(null);
@@ -179,7 +179,7 @@ export default function CapsuleOS() {
 
     toast({
       title: 'Scan en cours...',
-      description: `Recherche des Dragon Balls dans un rayon de ${satelliteRange} km.`,
+      description: `Recherche des Dragon Balls dans un rayon de ${'${satelliteRange}'} km.`,
     });
 
     startTransition(async () => {
